@@ -12,7 +12,7 @@ Open the page once on wifi before the con and add it to your home screen. After 
 - The schedule is saved in the browser and shown right away; the status line says when it was last checked.
 - Refreshes ask Guidebook "has this changed?" (ETag), so an unchanged schedule costs ~0 bytes instead of 2.4 MB.
 
-After changing `index.html`, bump `CACHE` in `sw.js` so phones drop the old copy; they pick up the new page on the next open after that.
+Phones show their saved copy of the page first and update it in the background, so a change to `index.html` shows up on the second open after it's pushed.
 
 ## Hosting
 
