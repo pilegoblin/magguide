@@ -4,6 +4,16 @@ One static page that shows the whole MAGFest schedule as a calendar: day tabs, a
 
 It reads the public Guidebook data for the `mag2027` guide straight from the browser every time it loads, and again every 10 minutes or when you press Refresh. The last copy is kept in the browser for when con wifi is down.
 
+## Offline at the con
+
+Open the page once on wifi before the con and add it to your home screen. After that:
+
+- `sw.js` keeps the page, icons and fonts on the phone, so it opens with no signal at all.
+- The schedule is saved in the browser and shown right away; the status line says when it was last checked.
+- Refreshes ask Guidebook "has this changed?" (ETag), so an unchanged schedule costs ~0 bytes instead of 2.4 MB.
+
+After changing `index.html`, bump `CACHE` in `sw.js` so phones drop the old copy; they pick up the new page on the next open after that.
+
 ## Hosting
 
 Turn on GitHub Pages for this repo (Settings → Pages → deploy from branch `main`, folder `/`). There's no build step.

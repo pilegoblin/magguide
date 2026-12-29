@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#439fd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="MAG Schedule">
 <title>Super MAGFest 2027 schedule</title>
 <meta name="description" content="Unofficial Super MAGFest 2027 schedule: every event by day and room, with category filters, search, and add-to-calendar links. Pulled live from the official Guidebook.">
 <meta property="og:title" content="Super MAGFest 2027 schedule (unofficial)">
 <meta property="og:description" content="Every event by day and room, with filters, search and add-to-calendar links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121418);--panel:light-dark(#f2f5f8,#1b1e24);--ink:light-dark(#1d2328,#e6e9ee);--mute:light-dark(#5b6670,#9aa4ae);--line:light-dark(#dde3e8,#2a2f37);--blue:#439fd8;--pink:#e0287a;--w:150px}
 *{box-sizing:border-box;min-width:0}
@@ -82,7 +87,7 @@ dialog form{display:flex;justify-content:flex-end;padding:0 20px 20px}
   <div id="status" role="status">Loading schedule…</div>
   <input id="q" type="search" placeholder="Search events or rooms" aria-label="Search events or rooms">
   <button class="btn" id="refresh">Refresh</button>
-  <p>Unofficial fan-made view. Data comes live from the <a href="https://builder.guidebook.com/g/#/guides/mag2027/schedule/sessions" target="_blank" rel="noopener">official MAGFest Guidebook</a>, which is always the final word.</p>
+  <p>Unofficial fan-made view. Data comes live from the <a href="https://builder.guidebook.com/g/#/guides/mag2027/schedule/sessions" target="_blank" rel="noopener">official MAGFest Guidebook</a>, which is always the final word. <b>Before the con:</b> add this page to your home screen and open it once on wifi. After that it works with no signal.</p>
 </header>
 <nav id="days" aria-label="Day"></nav>
 <div class="main">
@@ -249,23 +254,34 @@ function open(id) {
 function status() {
   if (!model) return;
   const ago = Math.round((Date.now() - model.fetched) / 60000);
-  $('status').textContent = `${model.events.length} events · Guidebook last updated ${model.updated} · checked ${ago < 1 ? 'just now' : ago + ' min ago'}`;
+  const when = ago < 1 ? 'just now' : ago < 60 ? ago + ' min ago' : new Date(model.fetched).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  $('status').textContent = (navigator.onLine ? '' : 'Offline · ') + `${model.events.length} events · Guidebook last updated ${model.updated} · checked ${when}`;
 }
 
 async function refresh() {
   $('refresh').disabled = true;
   $('status').textContent = 'Checking Guidebook for changes…';
   try {
-    const r = await fetch(SRC + '?t=' + Date.now(), { cache: 'no-store' });
+    // no-cache = revalidate with the ETag: an unchanged schedule costs ~0 bytes instead of 2.4 MB.
+    const r = await fetch(SRC, { cache: 'no-cache', signal: AbortSignal.timeout(30e3) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
+    const mod = r.headers.get('last-modified');
+    if (model && mod && mod === model.mod) {  // unchanged: skip parsing and re-rendering
+      model.fetched = Date.now();
+      store('mag27data', model);
+      return status();
+    }
     model = build(await r.json());
+    model.mod = mod;
     store('mag27data', model); // offline copy for bad con wifi
     load();
     status();
   } catch (err) {
-    $('status').textContent = `Couldn't reach Guidebook (${err.message}).` + (model ? ' Showing the last copy.' : '');
+    if (model) status(), $('status').textContent += ' · no connection, showing saved copy';
+    else $('status').textContent = `Couldn't reach Guidebook (${err.message}). Connect once to save the schedule on this device.`;
+  } finally {
+    $('refresh').disabled = false;
   }
-  $('refresh').disabled = false;
 }
 
 function load() {
@@ -295,7 +311,12 @@ if (matchMedia('(max-width:800px)').matches) { $('filters').open = false; st.vie
 
 if (model) { load(); status() }
 refresh();
-setInterval(refresh, AUTO);
+setInterval(() => navigator.onLine && refresh(), AUTO);
+addEventListener('online', refresh);
+addEventListener('offline', status);
+// Save the page itself on the device so it opens with no signal (needs https, e.g. GitHub Pages).
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();  // ask the browser not to clear the saved schedule
 setInterval(() => { status(); if (st.view !== 'list') render() }, 60e3); // keep "now" line and "checked" age current
 }
 </script>
