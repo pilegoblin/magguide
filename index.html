@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super MAGFest 2027 schedule</title>
+<meta name="description" content="Unofficial Super MAGFest 2027 schedule: every event by day and room, with category filters, search, and add-to-calendar links. Pulled live from the official Guidebook.">
+<meta property="og:title" content="Super MAGFest 2027 schedule (unofficial)">
+<meta property="og:description" content="Every event by day and room, with filters, search and add-to-calendar links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121418);--panel:light-dark(#f2f5f8,#1b1e24);--ink:light-dark(#1d2328,#e6e9ee);--mute:light-dark(#5b6670,#9aa4ae);--line:light-dark(#dde3e8,#2a2f37);--blue:#439fd8;--pink:#e0287a;--w:150px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font:400 clamp(22px,4vw,34px)/1.05 Silkscreen,monospace;margin:0;flex:1 1 280px}
+#status{font-size:14px;flex:1 1 220px}
+header p{margin:0;width:100%;font-size:13px;opacity:.9}
+header p a{color:#fff}
+header input{flex:1 1 200px;min-height:44px;padding:0 12px;border:0;border-radius:8px;font-size:16px;background:#fff;color:#1d2328}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:2px solid currentColor;background:transparent;font-weight:700}
+header .btn{color:#fff}
+nav{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);overflow-x:auto;align-items:center}
+nav button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav .sp{flex:1}
+nav small{color:var(--mute)}
+.main{display:grid;grid-template-columns:260px minmax(0,1fr)}
+#filters{border-right:1px solid var(--line);padding:8px 14px 40px;height:calc(100vh - 140px);overflow:auto;position:sticky;top:0}
+#filters summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;display:flex;gap:8px;align-items:center;width:100%;padding:6px 0}
+legend span{flex:1}
+legend button{border:0;background:none;color:var(--blue);font-size:14px;padding:4px}
+fieldset p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:15px;cursor:pointer}
+label input{width:18px;height:18px;margin:0;flex:none}
+label i{width:12px;height:12px;border-radius:3px;flex:none}
+label em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
+#cal{overflow:auto;height:calc(100vh - 140px)}
+.grid{display:flex;position:relative;width:max-content;min-width:100%}
+.col{flex:none;border-right:1px solid var(--line)}
+.hd{position:sticky;top:0;z-index:2;height:52px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px;font-weight:700;line-height:1.2;overflow:hidden}
+.body{position:relative;height:var(--h);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px var(--hr))}
+.gut{position:sticky;left:0;z-index:3;width:56px;background:var(--bg)}
+.gut .hd{z-index:4}
+.gut span{position:absolute;right:6px;font-size:12px;color:var(--mute);transform:translateY(-50%)}
+.gut span:first-child{transform:none}
+.ev{position:absolute;padding:3px 6px;border:0;border-radius:5px;color:#fff;text-align:left;font-size:13px;line-height:1.2;overflow:hidden;box-shadow:inset 0 0 0 1px #0003}
+.ev b{display:block}
+.ev small{opacity:.85}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--pink);z-index:1;pointer-events:none}
+.list{max-width:900px;padding:0 16px 40px}
+.list h3{position:sticky;top:0;background:var(--bg);margin:0;padding:12px 0 6px;font-size:15px;color:var(--mute);border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:6px minmax(0,1fr);gap:10px;width:100%;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.row i{border-radius:3px}
+.row small{display:block;color:var(--mute);font-size:14px}
+.empty{padding:40px 16px;color:var(--mute)}
+dialog{max-width:640px;width:calc(100% - 32px);border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+#dlgBody{padding:20px}
+dialog h2{margin:0 0 4px;font-size:24px;line-height:1.15}
+dialog .meta{color:var(--mute);margin:0 0 10px}
+dialog a{color:var(--blue)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-size:15px;font-weight:700}
+.acts a:first-child{background:var(--blue);border-color:var(--blue);color:#fff}
+.tags span{font-size:13px;padding:2px 8px;border-radius:99px;color:#fff}
+dialog form{display:flex;justify-content:flex-end;padding:0 20px 20px}
+@media(max-width:800px){.main{grid-template-columns:1fr}#filters{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}#filters:not([open]){padding-bottom:8px}#cal{height:auto}#cal:has(.grid){max-height:80vh}}
+@media(min-width:801px){#filters summary{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Super MAGFest 2027</h1>
+  <div id="status" role="status">Loading schedule…</div>
+  <input id="q" type="search" placeholder="Search events or rooms" aria-label="Search events or rooms">
+  <button class="btn" id="refresh">Refresh</button>
+  <p>Unofficial fan-made view. Data comes live from the <a href="https://builder.guidebook.com/g/#/guides/mag2027/schedule/sessions" target="_blank" rel="noopener">official MAGFest Guidebook</a>, which is always the final word.</p>
+</header>
+<nav id="days" aria-label="Day"></nav>
+<div class="main">
+  <details id="filters" open><summary>Filters</summary><div id="groups"></div></details>
+  <section id="cal" aria-live="polite"></section>
+</div>
+<dialog id="dlg"><div id="dlgBody"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script>
+{
+// Guidebook's public bundle for guide "mag2027" (resolved via builder.guidebook.com/api/guidebook-web/mag2027/ -> jsonFilePath).
+// S3 serves it with CORS *, so this page can pull it straight from a browser.
+const SRC = 'https://s3.amazonaws.com/media.guidebook.com/service/guide_bundle_data/SPUoRqaywLZDAjQrtYzgVCJK8IFPs8sj9grAEuLR.json';
+const ROLLOVER = 6 * 60;  // con "day" runs 6am to 6am, so 1am shows under the night before
+const PX = 1.4;           // pixels per minute in the grid
+const W = 150;            // grid lane width
+const AUTO = 10 * 60e3;   // auto-refresh interval
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const store = (k, v) => { try { v === undefined ? v = JSON.parse(localStorage[k]) : localStorage[k] = JSON.stringify(v) } catch { v = undefined } return v };
+
+// Times in the bundle are naive America/New_York strings; keep them naive as minutes since epoch.
+const mins = s => { const [y, mo, d, h, mi] = s.split(/[- :]/).map(Number); return Date.UTC(y, mo - 1, d) / 60000 + h * 60 + mi };
+const dayOf = m => new Date((m - ROLLOVER) * 60000).toISOString().slice(0, 10);
+const clock = m => { m = ((m % 1440) + 1440) % 1440; const h = m / 60 | 0, mi = m % 60; return (h % 12 || 12) + (mi ? ':' + String(mi).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm') };
+const dayName = d => new Date(d + 'T12:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const nowNY = () => mins(new Date().toLocaleString('sv', { timeZone: 'America/New_York' }));
+
+let model = store('mag27data'), st = store('mag27') || {};
+st.off ||= {};
+let byId = {};
+
+// ponytail: groups come from Guidebook's tag colours (red = content warnings, blue = noise/access); revisit if MAGFest recolours tags.
+const GROUPS = [
+  ['cat', 'Categories', 'Show events in any checked category.'],
+  ['warn', 'Content warnings', 'Unchecked hides events with that tag.'],
+];
+
+function build(d) {
+  const loc = Object.fromEntries(d.guidebook_location.map(l => [l.id, l.name]));
+  const where = {}, tags = {};
+  d.guidebook_event_location.forEach(x => where[x.event_id] = loc[x.location_id]);
+  d.guidebook_event_scheduleTrack.forEach(t => (tags[t.event_id] ??= []).push(t.schedule_id));
+  let n = 0;
+  const cats = d.guidebook_schedule.filter(s => !s.deleted).map(s => {
+    const g = s.hexValue === '#C62828' ? 'warn' : s.hexValue === '#1565C0' ? 'noise' : 'cat';
+    return { id: s.id, name: s.name, g, color: g === 'warn' ? '#c62828' : g === 'noise' ? '#1565c0' : `hsl(${n++ * 137.5 % 360} 55% 40%)` };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  cats.push({ id: 'none', name: 'Uncategorized', g: 'cat', color: '#6b7680' });
+  const ok = new Set(cats.map(c => c.id));
+  const events = d.guidebook_event.filter(e => !e.deleted).map(e => ({
+    id: e.id, name: e.name, desc: e.description, room: where[e.id] || 'Location TBA',
+    s: mins(e.startTime), e: mins(e.endTime), t: (tags[e.id] || []).filter(i => ok.has(i)),
+  })).sort((a, b) => a.s - b.s || a.e - b.e);
+  return { cats, events, updated: d.guidebook_guide[0].updateDate.slice(0, 16), fetched: Date.now() };
+}
+
+function visible(e, q) {
+  const cats = e.t.filter(i => byId[i].g === 'cat');
+  if (cats.length ? cats.every(i => st.off[i]) : st.off.none) return false;
+  if (e.t.some(i => byId[i].g === 'warn' && st.off[i])) return false;
+  return !q || (e.name + ' ' + e.room).toLowerCase().includes(q);
+}
+const color = e => byId[e.t.find(i => byId[i].g === 'cat') ?? 'none'].color;
+
+function renderFilters() {
+  const count = {};
+  model.events.forEach(e => (e.t.length ? e.t : ['none']).forEach(i => count[i] = (count[i] || 0) + 1));
+  $('groups').innerHTML = GROUPS.map(([g, title, hint]) => `<fieldset data-g="${g}"><legend><span>${title}</span><button type="button" data-all="1">All</button><button type="button" data-all="0">None</button></legend><p>${hint}</p>` +
+    model.cats.filter(c => c.g === g && count[c.id]).map(c => `<label><input type="checkbox" data-id="${c.id}" ${st.off[c.id] ? '' : 'checked'}><i style="background:${c.color}"></i>${esc(c.name)}<em>${count[c.id]}</em></label>`).join('') + '</fieldset>').join('');
+}
+
+function render() {
+  if (!model) return;
+  const q = $('q').value.trim().toLowerCase();
+  const days = [...new Set(model.events.map(e => dayOf(e.s)))].sort();
+  if (!days.includes(st.day)) st.day = days.includes(dayOf(nowNY())) ? dayOf(nowNY()) : days[0];
+  const shown = model.events.filter(e => visible(e, q));
+  const per = {}; shown.forEach(e => per[dayOf(e.s)] = (per[dayOf(e.s)] || 0) + 1);
+  $('days').innerHTML = days.map(d => `<button data-day="${d}" aria-pressed="${d === st.day}">${dayName(d)} <small>${per[d] || 0}</small></button>`).join('') +
+    `<span class="sp"></span>` + ['grid', 'list'].map(v => `<button data-view="${v}" aria-pressed="${(st.view || 'grid') === v}">${v === 'grid' ? 'Rooms grid' : 'List'}</button>`).join('');
+  const evs = shown.filter(e => dayOf(e.s) === st.day);
+  if (!evs.length) return $('cal').innerHTML = '<p class="empty">No events match these filters on this day.</p>';
+  (st.view === 'list' ? list : grid)(evs);
+  store('mag27', st);
+}
+
+function grid(evs) {
+  const t0 = Math.floor(Math.min(...evs.map(e => e.s)) / 60) * 60;
+  const t1 = Math.ceil(Math.max(...evs.map(e => e.e)) / 60) * 60;
+  const rooms = {};
+  evs.forEach(e => (rooms[e.room] ??= []).push(e));
+  const cols = Object.keys(rooms).sort().map(room => {
+    const ends = []; // end time of each lane; overlapping events in one room go side by side
+    const items = rooms[room].map(e => {
+      let lane = ends.findIndex(t => t <= e.s);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = e.e;
+      const h = Math.max((e.e - e.s) * PX - 2, 20);
+      return `<button class="ev" data-ev="${e.id}" style="top:${(e.s - t0) * PX}px;height:${h}px;left:${lane * W + 2}px;width:${W - 4}px;background:${color(e)}"><b>${esc(e.name)}</b><small>${clock(e.s)}–${clock(e.e)}</small></button>`;
+    });
+    return `<div class="col" style="width:${Math.max(ends.length, 1) * W}px"><div class="hd">${esc(room)}</div><div class="body">${items.join('')}</div></div>`;
+  });
+  const hours = [];
+  for (let t = t0; t < t1; t += 60) hours.push(`<span style="top:${(t - t0) * PX}px">${clock(t)}</span>`);
+  const now = nowNY();
+  const line = now > t0 && now < t1 ? `<div class="now" style="top:${(now - t0) * PX + 52}px"></div>` : '';
+  const scroll = [$('cal').scrollLeft, $('cal').scrollTop];
+  $('cal').innerHTML = `<div class="grid" style="--h:${(t1 - t0) * PX}px;--hr:${60 * PX}px">${line}<div class="gut"><div class="hd"></div><div class="body" style="background:none">${hours.join('')}</div></div>${cols.join('')}</div>`;
+  [$('cal').scrollLeft, $('cal').scrollTop] = scroll;
+}
+
+function list(evs) {
+  let last, html = '';
+  for (const e of evs) {
+    if (e.s !== last) html += `<h3>${clock(last = e.s)}</h3>`;
+    html += `<button class="row" data-ev="${e.id}"><i style="background:${color(e)}"></i><span><b>${esc(e.name)}</b><small>${clock(e.s)}–${clock(e.e)} · ${esc(e.room)}</small></span></button>`;
+  }
+  $('cal').innerHTML = `<div class="list">${html}</div>`;
+}
+
+// Descriptions are HTML from Guidebook: keep text and basic formatting, drop anything active.
+function clean(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,img,form,svg').forEach(n => n.remove());
+  doc.querySelectorAll('*').forEach(n => {
+    for (const a of [...n.attributes]) if (!(a.name === 'href' && /^https?:/i.test(a.value))) n.removeAttribute(a.name);
+    if (n.tagName === 'A') { n.target = '_blank'; n.rel = 'noopener' }
+  });
+  return doc.body.innerHTML;
+}
+
+const GB = id => `https://builder.guidebook.com/g/#/guides/mag2027/schedule/sessions/${id}`;
+const iso = m => new Date(m * 60000).toISOString().slice(0, 19);  // naive New York time, e.g. 2027-01-07T10:00:00
+const utc = m => iso(m + 5 * 60).replace(/[-:]/g, '') + 'Z';       // ponytail: fixed EST (UTC-5), fine for a January con
+const icsEsc = s => s.replace(/[\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+
+function calLinks(e) {
+  const text = new DOMParser().parseFromString((e.desc || '').replace(/<\/(p|li|h\d)>|<br\s*\/?>/gi, '$&\n'), 'text/html').body.textContent.trim().slice(0, 1200);
+  const details = (text ? text + '\n\n' : '') + 'Guidebook: ' + GB(e.id);
+  const location = e.room + ', Gaylord National, National Harbor, MD';
+  const q = o => new URLSearchParams(o).toString();
+  const outlook = host => `https://${host}/calendar/0/deeplink/compose?` + q({ path: '/calendar/action/compose', rru: 'addevent', subject: e.name, startdt: iso(e.s) + '-05:00', enddt: iso(e.e) + '-05:00', body: details, location });
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//magfest-schedule//EN', 'BEGIN:VEVENT', `UID:${e.id}@guidebook-mag2027`,
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART:' + utc(e.s), 'DTEND:' + utc(e.e),
+    'SUMMARY:' + icsEsc(e.name), 'LOCATION:' + icsEsc(location), 'DESCRIPTION:' + icsEsc(details), 'URL:' + GB(e.id), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return [
+    ['Open in Guidebook', GB(e.id)],
+    ['Google Calendar', 'https://calendar.google.com/calendar/render?' + q({ action: 'TEMPLATE', text: e.name, dates: utc(e.s) + '/' + utc(e.e), details, location })],
+    ['Outlook.com', outlook('outlook.live.com')],
+    ['Outlook (work/school)', outlook('outlook.office.com')],
+    ['Apple / other (.ics)', 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics), e.name.replace(/[^\w -]+/g, '').trim().slice(0, 60) + '.ics'],
+  ].map(([label, href, file]) => `<a href="${esc(href)}" ${file ? `download="${esc(file)}"` : 'target="_blank" rel="noopener"'}>${label}</a>`).join('');
+}
+
+function open(id) {
+  const e = model.events.find(x => x.id == id);
+  if (!e) return;
+  $('dlgBody').innerHTML = `<h2>${esc(e.name)}</h2><p class="meta">${dayName(dayOf(e.s))} · ${clock(e.s)}–${clock(e.e)}<br>${esc(e.room)}</p>
+    <p class="acts">${calLinks(e)}</p><div class="tags">${e.t.map(i => `<span style="background:${byId[i].color}">${esc(byId[i].name)}</span>`).join('')}</div>${clean(e.desc)}`;
+  $('dlg').showModal();
+}
+
+function status() {
+  if (!model) return;
+  const ago = Math.round((Date.now() - model.fetched) / 60000);
+  $('status').textContent = `${model.events.length} events · Guidebook last updated ${model.updated} · checked ${ago < 1 ? 'just now' : ago + ' min ago'}`;
+}
+
+async function refresh() {
+  $('refresh').disabled = true;
+  $('status').textContent = 'Checking Guidebook for changes…';
+  try {
+    const r = await fetch(SRC + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    model = build(await r.json());
+    store('mag27data', model); // offline copy for bad con wifi
+    load();
+    status();
+  } catch (err) {
+    $('status').textContent = `Couldn't reach Guidebook (${err.message}).` + (model ? ' Showing the last copy.' : '');
+  }
+  $('refresh').disabled = false;
+}
+
+function load() {
+  byId = Object.fromEntries(model.cats.map(c => [c.id, c]));
+  renderFilters();
+  render();
+}
+
+$('refresh').onclick = refresh;
+$('q').oninput = render;
+$('days').onclick = ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.day) st.day = b.dataset.day, $('cal').scrollTo(0, 0);
+  if (b.dataset.view) st.view = b.dataset.view;
+  render();
+};
+$('groups').onchange = ev => { st.off[ev.target.dataset.id] = !ev.target.checked; render() };
+$('groups').onclick = ev => {
+  const all = ev.target.dataset.all;
+  if (all === undefined) return;
+  ev.target.closest('fieldset').querySelectorAll('input').forEach(i => { i.checked = all === '1'; st.off[i.dataset.id] = all !== '1' });
+  render();
+};
+$('cal').onclick = ev => { const b = ev.target.closest('[data-ev]'); if (b) open(b.dataset.ev) };
+if (matchMedia('(max-width:800px)').matches) { $('filters').open = false; st.view ||= 'list' }
+
+if (model) { load(); status() }
+refresh();
+setInterval(refresh, AUTO);
+setInterval(() => { status(); if (st.view !== 'list') render() }, 60e3); // keep "now" line and "checked" age current
+}
+</script>
+</body>
+</html>
