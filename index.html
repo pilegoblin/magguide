@@ -120,17 +120,20 @@ dialog form{position:sticky;bottom:0;display:flex;justify-content:flex-end;paddi
 #mapsvg .badge text{font:400 11px Silkscreen,monospace;fill:#fff;dominant-baseline:central}
 #mapsvg .nt{font:700 5px "Chakra Petch",sans-serif;fill:#ffffffb0;text-anchor:middle;pointer-events:none}
 @media(max-width:800px){
-  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-  header{padding:10px 12px;gap:8px}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  header{padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));gap:10px}
   h1{font-size:20px;flex:1 1 0;order:1}
   header .btn{order:2;min-height:40px;padding:0 12px;font-size:15px}
   header input{order:3;flex:1 1 100%;min-height:44px}
   #status{order:4;flex:1 1 100%;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
-  .bar{position:sticky;top:0;z-index:20;padding:8px 12px}
+  .bar{position:sticky;top:0;z-index:20;padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}
   .bar:has(nav[hidden]){padding:0;border:0}
-  nav button{padding:0 12px}
-  #views{position:fixed;left:0;right:0;bottom:0;z-index:30;gap:0;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0002}
-  #views button{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:0 4px;border:0;border-radius:12px;font-size:13px}
+  nav{gap:8px}
+  nav button{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:56px;padding:4px 6px;border-radius:12px;font-size:15px;line-height:1.15}
+  nav button span{font-weight:700;white-space:nowrap}
+  nav button small{font-size:12px}
+  #views{position:fixed;left:0;right:0;bottom:0;z-index:30;gap:8px;margin:0;padding:10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0002}
+  #views button{flex:1 1 0;flex-direction:column;justify-content:center;gap:4px;min-height:60px;padding:0 4px;border:0;border-radius:14px;font-size:14px}
   #views button[aria-selected=true]{box-shadow:0 2px 8px #0003}
   #views svg{width:24px;height:24px}
   .main{grid-template-columns:1fr}
@@ -139,9 +142,12 @@ dialog form{position:sticky;bottom:0;display:flex;justify-content:flex-end;paddi
   #filters[open] summary{margin-bottom:10px}
   #cal{height:auto;overflow:visible}#cal:has(.grid){overflow:auto;max-height:calc(100dvh - 190px)}
   .list{padding:0 12px 24px}
-  .list h3{top:61px;z-index:5}
+  .list h3{top:77px;z-index:5}
   .row{padding:10px 0}
-  #map{height:calc(100dvh - var(--top, 150px) - 68px - env(safe-area-inset-bottom))}
+  #map{height:calc(100dvh - var(--top, 150px) - 84px - env(safe-area-inset-bottom))}
+  .mapbar{padding:8px 12px;gap:8px}
+  body.mapmode header input,body.mapmode #status{display:none}  /* search isn't used on the map: give its room to the map */
+  #key summary{min-height:36px}
   dialog{width:100%;max-width:none;max-height:90dvh;margin:auto 0 0;border-radius:16px 16px 0 0}
   dialog h2{font-size:21px}
   .acts a{flex:1 1 auto;justify-content:center}
@@ -246,10 +252,11 @@ function render() {
   if (!days.includes(st.day)) st.day = days.includes(dayOf(nowNY())) ? dayOf(nowNY()) : days[0];
   const shown = model.events.filter(e => visible(e, q));
   const per = {}; shown.forEach(e => per[dayOf(e.s)] = (per[dayOf(e.s)] || 0) + 1);
-  $('days').innerHTML = days.map(d => `<button data-day="${d}" aria-pressed="${d === st.day}">${dayName(d)} <small>${per[d] || 0}</small></button>`).join('');
+  $('days').innerHTML = days.map(d => `<button data-day="${d}" aria-pressed="${d === st.day}"><span>${dayName(d)}</span> <small>${per[d] || 0}</small></button>`).join('');
   const isMap = st.view === 'map', view = st.view || 'grid';
   $('views').querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   document.querySelector('.main').classList.toggle('mapview', isMap);
+  document.body.classList.toggle('mapmode', isMap);
   $('map').hidden = !isMap;
   $('days').hidden = isMap;
   const off = model.cats.filter(c => st.off[c.id]).length;
@@ -356,7 +363,7 @@ const bbox = ps => { const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]); retur
 // Upright label, uppercase like the poster. room = usable width on screen, depth = the room's short side on screen:
 // text may spill sideways a little, but its height stays inside the room so neighbours don't collide.
 function label(name, sub, cx, cy, room, depth, idle, cap) {
-  const words = name.toUpperCase().split(' '), budget = room * 0.62;
+  const words = name.toUpperCase().split(' '), budget = room * (phone() ? 0.8 : 0.62);
   const fit = ls => Math.min(cap, ...ls.map(l => budget / (l.length * 0.6)), depth * 0.5 / (ls.length * 1.1 + (sub ? 0.75 : 0)));
   let lines = [words.join(' ')];
   if (words.length > 1) {
@@ -365,7 +372,7 @@ function label(name, sub, cx, cy, room, depth, idle, cap) {
     const two = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
     if (fit(two) > fit(lines) * 1.1) lines = two;
   }
-  const fs = Math.max(fit(lines), 2.2), ss = fs * 0.6, showSub = sub && fs > 3 && depth >= 30;  // thin rooms: name only
+  const fs = Math.max(fit(lines), phone() ? 2.8 : 2.2), ss = fs * 0.6, showSub = sub && fs > 3 && depth >= 30;  // thin rooms: name only
   if (idle && fs < 4.5) return '';  // small unused rooms stay unlabelled to keep busy areas readable (tap still names them)
   const total = lines.length * fs * 1.1 + (showSub ? ss * 1.25 : 0), y0 = cy - total / 2 + fs * 0.55;
   return `<text class="lbl${idle ? ' idle' : ''}" font-size="${fs.toFixed(2)}" stroke-width="${(fs * 0.22).toFixed(2)}">` +
@@ -438,8 +445,7 @@ function drawMap() {
   $('lvls').innerHTML = order.map(id => `<button data-lvl="${id}">${esc(lvl(id)[2])}</button>`).join(' ');
   $('legend').innerHTML = Object.values(KIND).map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') +
     '<span>WC restroom · ⇅ escalators. The blue lines show which floors they connect: tap one to jump there.</span><span>Room positions from Gaylord National floor plans; MAGFest room uses from the 2027 Guidebook. RiverView Ballroom layout is approximate.</span>';
-  const start = () => innerWidth < 600 ? box('ball') : full;  // phones open on the Ballroom level
-  new ResizeObserver(() => vb ? fitBox(vb, true) : fitBox(start())).observe(svg);
+  new ResizeObserver(() => vb ? fitBox(vb, true) : phone() ? fitBox(box('ball'), false, true) : fitBox(full)).observe(svg);  // phones open on the Ballroom level
 }
 const box = id => { const [x, y, w, h] = levelBox[id]; return [x - 24, y - 10, w + 34, h + 20] };
 
@@ -452,16 +458,18 @@ function connectorInfo(g) {
 
 // Show box [x,y,w,h] without distortion. keep=true holds the current centre and width (pane resized).
 const setVB = () => $('mapsvg').setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' '));
-function fitBox([x, y, w, h], keep) {
+const phone = () => innerWidth < 600;
+// keep: hold centre and width (pane resized). cover: fill the pane, cropping the box's sides, instead of fitting all of it.
+function fitBox([x, y, w, h], keep, cover) {
   const r = $('mapsvg').getBoundingClientRect();
   if (!r.width) return;
   const a = r.height / r.width, cx = x + w / 2, cy = y + h / 2;
-  if (keep) h = w * a; else if (h / w > a) w = h / a; else h = w * a;
+  if (keep) h = w * a; else if ((h / w > a) !== !!cover) w = h / a; else h = w * a;
   vb = [cx - w / 2, cy - h / 2, w, h];
   setVB();
 }
 function zoom(f, cx, cy) {
-  const w = Math.min(Math.max(vb[2] / f, 90), full[2] * 1.5), k = w / vb[2];
+  const w = Math.min(Math.max(vb[2] / f, 70), full[2] * 1.5), k = w / vb[2];
   vb = [cx - (cx - vb[0]) * k, cy - (cy - vb[1]) * k, w, vb[3] * k];
   setVB();
 }
@@ -527,7 +535,7 @@ function roomInfo(i) {
   $('zin').onclick = () => zoom(1.5, ...centre());
   $('zout').onclick = () => zoom(1 / 1.5, ...centre());
   $('zfit').onclick = () => fitBox(full);
-  $('lvls').onclick = e => { const b = e.target.closest('[data-lvl]'); if (b) fitBox(box(b.dataset.lvl)) };
+  $('lvls').onclick = e => { const b = e.target.closest('[data-lvl]'); if (b) fitBox(box(b.dataset.lvl), false, phone()) };
 }
 
 function open(id) {
@@ -612,7 +620,7 @@ $('dlgBody').onclick = ev => {
   if (b.dataset.ev) return open(b.dataset.ev);
   ev.preventDefault();
   $('dlg').close();
-  if (b.dataset.goto) fitBox(box(b.dataset.goto));
+  if (b.dataset.goto) fitBox(box(b.dataset.goto), false, phone());
   else if (b.dataset.map) { st.view = 'map'; render(); focusRoom(+b.dataset.map) }
   else { $('q').value = b.dataset.q; st.view = 'list'; st.day = b.dataset.day || st.day; render(); scrollTo(0, 0) }
 };
