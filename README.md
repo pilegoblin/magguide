@@ -4,6 +4,12 @@ One static page that shows the whole MAGFest schedule as a calendar: day tabs, a
 
 It reads the public Guidebook data for the `mag2027` guide straight from the browser every time it loads, and again every 10 minutes or when you press Refresh. The last copy is kept in the browser for when con wifi is down.
 
+## Venue map
+
+The Map tab is a hand-laid top-down plan of the Gaylord, arranged from MAGFest's 2026 poster and labelled with the 2027 Guidebook room names. Tap a room to see what's coming up there; every event has a "Show on map" button.
+
+The layout lives in `tools/map_layout.py`. Edit its tables, then run `python3 tools/map_layout.py`: it rewrites the map data in `index.html` and warns about overlapping rooms or Guidebook locations that don't match exactly one room.
+
 ## Offline at the con
 
 Open the page once on wifi before the con and add it to your home screen. After that:

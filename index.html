@@ -75,7 +75,31 @@ dialog a{color:var(--blue)}
 .acts a:first-child{background:var(--blue);border-color:var(--blue);color:#fff}
 .tags span{font-size:13px;padding:2px 8px;border-radius:99px;color:#fff}
 dialog form{display:flex;justify-content:flex-end;padding:0 20px 20px}
-@media(max-width:800px){.main{grid-template-columns:1fr}#filters{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}#filters:not([open]){padding-bottom:8px}#cal{height:auto}#cal:has(.grid){max-height:80vh}}
+.main.mapview{grid-template-columns:1fr}.mapview #filters,.mapview #cal{display:none}
+#map{height:calc(100vh - 140px);display:flex;flex-direction:column}
+#map[hidden]{display:none}
+.mapbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.mapbar button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+#lvls{display:flex;gap:6px;overflow-x:auto;flex:1 1 0}#lvls button{flex:none}
+#key{width:100%;font-size:13px}#key summary{cursor:pointer;color:var(--mute);min-height:28px;display:flex;align-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--mute);padding-bottom:4px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#mapsvg{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab;background:var(--panel);user-select:none;-webkit-user-select:none}
+#mapsvg:active{cursor:grabbing}
+#mapsvg .floor{fill:light-dark(#d5dbe2,#2c323b)}
+#mapsvg .lt{font:700 9px "Atkinson Hyperlegible",sans-serif;fill:var(--ink)}
+#mapsvg .room{cursor:pointer;outline:none}
+#mapsvg .room rect{stroke:#0004;stroke-width:.4}
+#mapsvg .room text{font-family:"Atkinson Hyperlegible",sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#mapsvg .room text .sub{font-weight:400}
+#mapsvg .room:hover rect,#mapsvg .room:focus-visible rect{stroke:var(--ink);stroke-width:1}
+#mapsvg .hl rect{stroke:var(--pink);stroke-width:2.5;animation:pulse 1s ease-in-out 4}
+@keyframes pulse{50%{stroke-width:6}}
+@media(prefers-reduced-motion:reduce){#mapsvg .hl rect{animation:none}}
+#mapsvg .mk circle{fill:#1d2328;stroke:#fff;stroke-width:.5}
+#mapsvg .mk text{fill:#fff;font:700 2.6px sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#mapsvg .mk{pointer-events:none}
+@media(max-width:800px){#map{height:80vh}.main{grid-template-columns:1fr}#filters{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}#filters:not([open]){padding-bottom:8px}#cal{height:auto}#cal:has(.grid){max-height:80vh}}
 @media(min-width:801px){#filters summary{display:none}}
 </style>
 </head>
@@ -90,6 +114,11 @@ dialog form{display:flex;justify-content:flex-end;padding:0 20px 20px}
 <div class="main">
   <details id="filters" open><summary>Filters</summary><div id="groups"></div></details>
   <section id="cal" aria-live="polite"></section>
+  <section id="map" hidden aria-label="Venue map">
+    <div class="mapbar"><span id="lvls"></span><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button>
+      <details id="key"><summary>Map key</summary><div class="legend" id="legend"></div></details></div>
+    <svg id="mapsvg" role="img" aria-label="Venue map. Drag to move, pinch or scroll to zoom, tap a room to see what's on there."></svg>
+  </section>
 </div>
 <dialog id="dlg"><div id="dlgBody"></div><form method="dialog"><button class="btn">Close</button></form></dialog>
 <script>
@@ -165,7 +194,13 @@ function render() {
   const shown = model.events.filter(e => visible(e, q));
   const per = {}; shown.forEach(e => per[dayOf(e.s)] = (per[dayOf(e.s)] || 0) + 1);
   $('days').innerHTML = days.map(d => `<button data-day="${d}" aria-pressed="${d === st.day}">${dayName(d)} <small>${per[d] || 0}</small></button>`).join('') +
-    `<span class="sp"></span>` + ['grid', 'list'].map(v => `<button data-view="${v}" aria-pressed="${(st.view || 'grid') === v}">${v === 'grid' ? 'Rooms grid' : 'List'}</button>`).join('');
+    `<span class="sp"></span>` + Object.entries({ grid: 'Rooms grid', list: 'List', map: 'Map' }).map(([v, label]) => `<button data-view="${v}" aria-pressed="${(st.view || 'grid') === v}">${label}</button>`).join('');
+  const isMap = st.view === 'map';
+  document.querySelector('.main').classList.toggle('mapview', isMap);
+  $('map').hidden = !isMap;
+  $('days').querySelectorAll('[data-day]').forEach(b => b.hidden = isMap);
+  store('mag27', st);
+  if (isMap) return drawMap();
   const evs = shown.filter(e => dayOf(e.s) === st.day);
   if (!evs.length) return $('cal').innerHTML = '<p class="empty">No events match these filters on this day.</p>';
   (st.view === 'list' ? list : grid)(evs);
@@ -240,12 +275,144 @@ function calLinks(e) {
   ].map(([label, href, file]) => `<a href="${esc(href)}" ${file ? `download="${esc(file)}"` : 'target="_blank" rel="noopener"'}>${label}</a>`).join('');
 }
 
+// ---- Venue map: a hand-laid top-down plan arranged from the 2026 MAGFest poster. Names, and the search strings that
+// tie each room to Guidebook locations, are from the 2027 guide.
+// levels: [id, title, x, y, w, h]; rooms: [level, name, hotel room, kind, [location substrings], x, y, w, h];
+// floors: [x, y, w, h] slabs under the rooms; marks: [kind, x, y].
+const MAP = {"levels":[["ball","Ballroom level",0,0,466,278],["nh","National Harbor (upstairs)",500,0,170,116],["lobby","Lobby & mezzanine",500,140,166,98],["expo","Atrium & Expo Halls",0,330,252,242],["river","Riverview Ballroom",290,330,130,94],["else","Elsewhere",290,440,104,80]],"rooms":[["ball","Panels 2","Baltimore 3/4/5","panels",["Panels 2 ("],50,32,58,18],["ball","Panels 3","Baltimore 1/2","panels",["Panels 3 ("],112,34,36,14],["ball","Jam Clinic","Annapolis 2/3/4","music",["Jam Clinic"],154,32,46,16],["ball","Orchestra panels","Woodrow Wilson C","music",["Woodrow Wilson Ballroom C"],50,60,28,18],["ball","Orchestra workshop","Woodrow Wilson D","music",["Woodrow Wilson Ballroom D"],80,60,28,18],["ball","Panels queue","","other",[],112,62,30,12],["ball","Soapbox","Annapolis 1","panels",["Soapbox"],166,54,30,12],["ball","Arena","Woodrow Wilson A","panels",["Arena ("],50,86,80,26],["ball","Panels 1","Cherry Blossom Ballroom","panels",["Panels 1 ("],50,122,86,32],["ball","Gazebo","","other",[],158,130,12,12],["ball","Zombie Tag","Magnolia 3","gaming",["Zombie Tag"],6,146,30,12],["ball","LARP 2","Magnolia 2","gaming",["LARP 2"],6,162,30,12],["ball","LARP 1","Magnolia 1","gaming",["LARP 1"],6,178,30,12],["ball","Panels HQ","","other",[],206,118,36,9],["ball","XP Stage","Maryland Foyer","music",["XP Stage","Xpansion Pack"],262,26,110,10],["ball","Badge pickup (Fri–Sun)","Maryland Desk C","services",["Maryland Ballroom Desk C"],256,40,9,64],["ball","Museum & Retro Arcade","Maryland C","gaming",["Museum"],268,40,32,64],["ball","LAN","Maryland A/B/D","gaming",["LAN (","LAN - "],303,40,69,64],["ball","Panels 4","Chesapeake A/B/C","panels",["Panels 4 ("],306,118,36,14],["ball","VR Zone","Chesapeake D/E/F","gaming",["VRZone"],346,118,36,14],["ball","Panels 6","Chesapeake 7/8/9","panels",["Panels 6 ("],386,118,36,14],["ball","Panels 7","Chesapeake 10/11","panels",["Panels 7 ("],426,118,36,14],["ball","Info Desk","Potomac Coat Check","services",["Info Desk"],306,140,22,12],["ball","Panels 5","Chesapeake 1/2/3","panels",["Panels 5 ("],332,140,42,14],["ball","magFAST","Chesapeake 4/5/6","gaming",["magFAST"],378,140,42,14],["ball","Promo tables & VRChat","Chesapeake pre-function","other",["Promo Tables","VRChat"],258,164,48,10],["ball","Security","Camellia 3/4","services",["Security ("],258,178,34,12],["ball","First Aid","Camellia 1/2","services",["First Aid"],296,178,34,12],["ball","STOPS","Azalea 2","services",["STOPS"],258,194,24,10],["ball","Quiet Room","Azalea 3","services",["Quiet Room"],286,194,44,10],["ball","Chipspace","Potomac Foyer","music",["Chipspace"],340,182,9,62],["ball","Main Concerts","Potomac Ballroom","music",["Potomac Ballroom"],354,170,96,84],["ball","Rock Island merch","Potomac 1/2","shopping",["Rock Island"],354,260,36,12],["nh","Pathfinder & Starfinder Society","National Harbor 12/13","gaming",["National Harbor 12/13"],536,28,56,16],["nh","Pathfinder Freeplay 1","NH 14","gaming",["National Harbor 14"],596,28,32,14],["nh","Pathfinder Freeplay 2","NH 15","gaming",["National Harbor 15"],632,28,32,14],["nh","Simulations","National Harbor 10/11","gaming",["National Harbor 10/11"],508,50,52,18],["nh","MAGPIE Nest","NH 8","panels",["National Harbor 8"],596,48,28,12],["nh","Werewolf & deception games","National Harbor 9","gaming",["National Harbor 9"],628,48,36,14],["nh","D&D & MAGScouts","National Harbor 4/5","gaming",["National Harbor 4/5"],566,68,46,16],["nh","Role-playing games","National Harbor 6/7","gaming",["National Harbor 6/7"],616,68,48,16],["nh","CCG","National Harbor 2/3","gaming",["National Harbor 2/3"],540,90,60,20],["lobby","Hotel check-in","","other",[],530,170,62,28],["lobby","Belvedere Lobby Bar","","music",["Belvedere"],530,204,62,12],["lobby","Spa","","other",[],618,170,32,12],["lobby","Spa","","other",[],618,186,42,14],["lobby","Bell services","","other",[],504,220,22,9],["lobby","Pose lounge","","other",[],530,222,24,9],["expo","Consoles","Expo Hall A","gaming",["(Expo Hall A)"],96,360,150,28],["expo","Marketplace","Expo Hall B","shopping",["Marketplace"],96,391,150,28],["expo","Charity","Hall C front","shopping",["Charity"],96,422,22,28],["expo","Indie Games","Expo Hall C","gaming",["Indie Games (","Indie Hall"],121,422,125,28],["expo","Arcade","Expo Hall D","gaming",["(Expo Hall D)"],96,453,150,28],["expo","Registration","Expo Hall E · also studio photoshoots","services",["Registration (Expo Hall E)","Studio Photoshoots"],96,484,118,24],["expo","MAGFest Merch","Expo Hall E","shopping",["MAGFest Merch"],217,484,29,24],["expo","Accessibility","Expo Hall E reg desk","services",["Accessibility"],96,511,34,10],["expo","Lockers","Outside Expo Hall E","services",["Lockers"],68,360,9,46],["expo","Cosplay HQ","Repair & prop check","services",["Cosplay HQ"],44,462,40,12],["expo","Harbor Social","","other",[],4,446,36,30],["expo","Potomac District Cafe","","other",[],48,482,36,24],["expo","Cosplay fountain","Atrium","services",["Fountain"],18,490,20,20],["expo","Key Provisions","","other",[],4,522,28,9],["expo","Makerspace Classroom 2","Eastern Shore 3","panels",["Eastern Shore 3"],4,536,30,14],["expo","Makerspace social & Paint and Take","Eastern Shore 2","panels",["Eastern Shore 2"],38,536,46,14],["expo","Makerspace Classroom 1","Eastern Shore 1","panels",["Eastern Shore 1"],38,554,46,12],["river","Tabletop: MITS Indie Showcase","Riverview 4/5","gaming",["RiverView Ballroom 4/5"],352,360,60,16],["river","Tabletop tournaments","Riverview 2/3","gaming",["RiverView Ballroom 2/3"],324,380,62,16],["river","Tabletop panels","Riverview 1","panels",["RiverView Ballroom 1)"],296,402,36,14],["river","Tabletop freeplay","Riverview A/B","gaming",["Riverview Ballroom A,B"],338,400,76,18],["else","Poe's Nightclub","Lookout, 18th floor · hotel elevators","music",["Poe's Nightclub"],290,462,104,26],["else","Shuttle bus loop","Outside the hotel · all routes","services",["Bus Loop"],290,494,104,26]],"floors":[[44,26,164,134],[0,138,56,58],[200,108,110,50],[250,22,128,88],[300,110,166,50],[240,158,100,52],[332,162,124,116],[500,22,170,94],[500,162,166,76],[90,354,162,172],[62,354,30,172],[0,440,94,132],[290,352,130,72]],"marks":[["ag",60,54],["ev",152,82],["wc",161,82],["wc",142,118],["ev",44,192],["es",196,146],["ag",252,114],["ev",261,114],["es",270,114],["es",300,152],["wc",340,166],["ev",246,172],["wc",246,181],["es",336,210],["wc",508,80],["ev",517,80],["es",526,80],["es",610,96],["wc",619,96],["fam",600,170],["es",608,206],["ag",617,206],["es",600,188],["ev",514,210],["es",660,214],["es",658,170],["ev",85,412],["ag",85,422],["wc",85,432],["ev",85,448],["wc",85,478],["es",72,512],["wc",140,517],["wc",170,517],["es",46,452],["wc",8,484],["ev",8,510],["es",30,516],["ag",304,366]]};
+const KIND = { music: ['#22b5e3', '#10232b', 'Music & stages'], gaming: ['#9a4fd0', '#fff', 'Gaming'], panels: ['#f0bd26', '#1d2328', 'Panels & workshops'],
+  shopping: ['#2fac64', '#fff', 'Shopping'], services: ['#de4057', '#fff', 'Services'], other: ['#8e98a6', '#fff', 'Hotel & venue'] };
+const MARK = { wc: 'WC', ag: 'AG', fam: 'FAM', ev: 'EV', es: '⇅' };
+const inRoom = (r, name) => r[4].some(s => name.toLowerCase().includes(s.toLowerCase()));
+const roomOf = e => MAP.rooms.findIndex(r => inRoom(r, e.room));
+let vb, full, drawn;
+
+// Fit a name (and hotel room below it) inside a w×h box; tall thin rooms get rotated text.
+function label(name, sub, x, y, w, h, ink) {
+  const rot = h > w * 1.6;
+  if (rot) [w, h] = [h, w];
+  const fit = lines => Math.min(h * 0.8 / (lines.length * 1.15 + (sub ? 0.75 : 0)), ...lines.map(l => w * 0.9 / (l.length * 0.56)));
+  let lines = [name], fs = fit(lines);
+  const words = name.split(' ');
+  if (words.length > 1) {
+    let best = 1;
+    for (let i = 1; i < words.length; i++) if (Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length) < Math.max(words.slice(0, best).join(' ').length, words.slice(best).join(' ').length)) best = i;
+    const two = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    if (fit(two) > fs * 1.15) lines = two, fs = fit(two);
+  }
+  fs = Math.min(fs, 7.5);
+  const ss = fs * 0.62, showSub = sub && sub.length * ss * 0.56 < w * 0.95;
+  const total = lines.length * fs * 1.15 + (showSub ? ss * 1.2 : 0);
+  let ty = -total / 2 + fs * 0.575;
+  const t = lines.map((l, i) => `<tspan x="0" y="${(ty + i * fs * 1.15).toFixed(2)}">${esc(l)}</tspan>`).join('') +
+    (showSub ? `<tspan class="sub" x="0" y="${(ty + lines.length * fs * 1.15 + ss * 0.1).toFixed(2)}" font-size="${ss.toFixed(2)}">${esc(sub)}</tspan>` : '');
+  const cx = x + (rot ? h : w) / 2, cy = y + (rot ? w : h) / 2;
+  return `<text transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})${rot ? ' rotate(-90)' : ''}" font-size="${fs.toFixed(2)}" fill="${ink}">${t}</text>`;
+}
+
+function drawMap() {
+  if (drawn) return;
+  drawn = true;
+  const svg = $('mapsvg');
+  full = [-12, -12, Math.max(...MAP.levels.map(l => l[2] + l[4])) + 24, Math.max(...MAP.levels.map(l => l[3] + l[5])) + 24];
+  const floor = MAP.floors.map(([x, y, w, h]) => `<rect class="floor" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`).join('');
+  const titles = MAP.levels.map(l => `<text class="lt" x="${l[2]}" y="${l[3] + 13}">${esc(l[1])}</text>`).join('');
+  const rooms = MAP.rooms.map(([, n, sub, k, , x, y, w, h], i) => `<g class="room" data-r="${i}" tabindex="0" role="button" aria-label="${esc(n + (sub ? ', ' + sub : ''))}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="${KIND[k][0]}"/>${label(n, sub, x, y, w, h, KIND[k][1])}</g>`).join('');
+  const marks = MAP.marks.map(([k, x, y]) => `<g class="mk"><circle cx="${x}" cy="${y}" r="3.4"/><text x="${x}" y="${y}"${k === 'fam' ? ' font-size="1.9"' : ''}>${MARK[k]}</text></g>`).join('');
+  svg.innerHTML = titles + floor + rooms + marks;
+  $('lvls').innerHTML = MAP.levels.map((l, i) => `<button data-lvl="${i}">${esc(l[1].replace(/ \(.*/, ''))}</button>`).join(' ');
+  $('legend').innerHTML = Object.values(KIND).map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') +
+    '<span>WC restroom · AG all-gender · FAM family · EV elevator · ⇅ escalator/stairs</span><span>Layout from the 2026 map, room names from the 2027 Guidebook. National Harbor room numbers are a best guess.</span>';
+  const start = () => { const l = MAP.levels[0]; return innerWidth < 600 ? [l[2] - 6, l[3] - 4, l[4] + 12, l[5] + 8] : full };  // phones open on the Ballroom level
+  new ResizeObserver(() => vb ? fitBox(vb, true) : fitBox(start())).observe(svg);
+}
+
+// Show box [x,y,w,h] without distortion. keep=true holds the current centre and width (pane resized).
+const setVB = () => $('mapsvg').setAttribute('viewBox', vb.map(v => v.toFixed(2)).join(' '));
+function fitBox([x, y, w, h], keep) {
+  const r = $('mapsvg').getBoundingClientRect();
+  if (!r.width) return;
+  const a = r.height / r.width, cx = x + w / 2, cy = y + h / 2;
+  if (keep) h = w * a; else if (h / w > a) w = h / a; else h = w * a;
+  vb = [cx - w / 2, cy - h / 2, w, h];
+  setVB();
+}
+function zoom(f, cx, cy) {
+  const w = Math.min(Math.max(vb[2] / f, 30), full[2] * 2), k = w / vb[2];
+  vb = [cx - (cx - vb[0]) * k, cy - (cy - vb[1]) * k, w, vb[3] * k];
+  setVB();
+}
+const toMap = (px, py) => { const r = $('mapsvg').getBoundingClientRect(); return [vb[0] + (px - r.left) / r.width * vb[2], vb[1] + (py - r.top) / r.height * vb[3]] };
+const centre = () => [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2];
+
+function focusRoom(i) {
+  const [, , , , , x, y, w, h] = MAP.rooms[i], s = Math.max(w * 1.6, h * 1.6, 80);
+  fitBox([x + w / 2 - s / 2, y + h / 2 - s / 2, s, s]);
+  document.querySelectorAll('#mapsvg .hl').forEach(g => g.classList.remove('hl'));
+  const g = document.querySelector(`#mapsvg [data-r="${i}"]`);
+  g.classList.remove('hl'); void g.getBBox(); g.classList.add('hl');
+}
+
+function roomInfo(i) {
+  const r = MAP.rooms[i], now = nowNY();
+  const evs = model && r[4].length ? model.events.filter(e => e.e > now && inRoom(r, e.room)) : [];
+  $('dlgBody').innerHTML = `<h2>${esc(r[1])}</h2><p class="meta">${esc(r[2] || MAP.levels.find(l => l[0] === r[0])[1])}</p>` +
+    (!r[4].length ? '<p>No scheduled events here.</p>' : evs.length ? `<p><b>Coming up here</b></p>` + evs.slice(0, 8).map(e =>
+      `<button class="row" data-ev="${e.id}"><i style="background:${color(e)}"></i><span><b>${esc(e.name)}</b><small>${dayName(dayOf(e.s))} · ${clock(e.s)}–${clock(e.e)}</small></span></button>`).join('') +
+      `<p class="acts" style="margin-top:12px"><a href="#" data-q="${esc(r[4][0])}" data-day="${dayOf(evs[0].s)}">All ${evs.length} in the schedule</a></p>` : '<p>Nothing else scheduled here.</p>');
+  if (!$('dlg').open) $('dlg').showModal();
+}
+
+{ // pan with one finger or the mouse, pinch or scroll to zoom, tap a room for its schedule
+  const svg = $('mapsvg'), pts = new Map();
+  let moved = 0;
+  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0 });
+  svg.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !vb) return;
+    const before = [...pts.values()];
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const after = [...pts.values()], s = vb[2] / svg.getBoundingClientRect().width;
+    if (after.length === 1) {
+      const dx = after[0][0] - before[0][0], dy = after[0][1] - before[0][1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      vb[0] -= dx * s; vb[1] -= dy * s; setVB();
+    } else {
+      const mid = p => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], dist = p => Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1;
+      const [m0, m1] = [mid(before), mid(after)];
+      vb[0] -= (m1[0] - m0[0]) * s; vb[1] -= (m1[1] - m0[1]) * s;
+      zoom(dist(after) / dist(before), ...toMap(...m1));
+      moved = 99;
+    }
+  });
+  const up = e => {
+    pts.delete(e.pointerId);
+    if (e.type === 'pointerup' && moved < 8 && !pts.size) {
+      const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-r]');
+      if (g) roomInfo(+g.dataset.r);
+    }
+  };
+  svg.addEventListener('pointerup', up);
+  svg.addEventListener('pointercancel', up);
+  svg.addEventListener('wheel', e => { e.preventDefault(); if (vb) zoom(Math.exp(-e.deltaY / 300), ...toMap(e.clientX, e.clientY)) }, { passive: false });
+  svg.addEventListener('keydown', e => {
+    const g = e.target.closest?.('[data-r]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); roomInfo(+g.dataset.r) }
+    else if (e.key === '+' || e.key === '=') zoom(1.4, ...centre());
+    else if (e.key === '-') zoom(1 / 1.4, ...centre());
+  });
+  $('zin').onclick = () => zoom(1.5, ...centre());
+  $('zout').onclick = () => zoom(1 / 1.5, ...centre());
+  $('zfit').onclick = () => fitBox(full);
+  $('lvls').onclick = e => { const b = e.target.closest('[data-lvl]'); if (b) { const l = MAP.levels[b.dataset.lvl]; fitBox([l[2] - 6, l[3] - 4, l[4] + 12, l[5] + 8]) } };
+}
+
 function open(id) {
   const e = model.events.find(x => x.id == id);
   if (!e) return;
   $('dlgBody').innerHTML = `<h2>${esc(e.name)}</h2><p class="meta">${dayName(dayOf(e.s))} · ${clock(e.s)}–${clock(e.e)}<br>${esc(e.room)}</p>
-    <p class="acts">${calLinks(e)}</p><div class="tags">${e.t.map(i => `<span style="background:${byId[i].color}">${esc(byId[i].name)}</span>`).join('')}</div>${clean(e.desc)}`;
-  $('dlg').showModal();
+    <p class="acts">${calLinks(e)}${roomOf(e) >= 0 ? `<a href="#" data-map="${roomOf(e)}">Show on map</a>` : ''}</p><div class="tags">${e.t.map(i => `<span style="background:${byId[i].color}">${esc(byId[i].name)}</span>`).join('')}</div>${clean(e.desc)}`;
+  if (!$('dlg').open) $('dlg').showModal();
+  $('dlg').scrollTop = 0;
 }
 
 function status() {
@@ -304,7 +471,16 @@ $('groups').onclick = ev => {
   render();
 };
 $('cal').onclick = ev => { const b = ev.target.closest('[data-ev]'); if (b) open(b.dataset.ev) };
-if (matchMedia('(max-width:800px)').matches) { $('filters').open = false; st.view ||= 'list' }
+$('dlgBody').onclick = ev => {
+  const b = ev.target.closest('[data-ev],[data-map],[data-q]');
+  if (!b) return;
+  if (b.dataset.ev) return open(b.dataset.ev);
+  ev.preventDefault();
+  $('dlg').close();
+  if (b.dataset.map) { st.view = 'map'; render(); focusRoom(+b.dataset.map) }
+  else { $('q').value = b.dataset.q; st.view = 'list'; st.day = b.dataset.day || st.day; render(); scrollTo(0, 0) }
+};
+if (matchMedia('(max-width:800px)').matches) { $('filters').open = false; st.view ||= 'list' } else $('key').open = true;
 
 if (model) { load(); status() }
 refresh();
