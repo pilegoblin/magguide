@@ -67,7 +67,7 @@ label em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
 .ev small{opacity:.85}
 .now{position:absolute;left:0;right:0;height:2px;background:var(--pink);z-index:1;pointer-events:none}
 .list{max-width:900px;padding:0 16px 40px}
-.list h3{position:sticky;top:0;background:var(--bg);margin:0;padding:12px 0 6px;font-size:15px;color:var(--mute);border-bottom:1px solid var(--line)}
+.list h3{position:sticky;top:0;scroll-margin-top:0;background:var(--bg);margin:0;padding:12px 0 6px;font-size:15px;color:var(--mute);border-bottom:1px solid var(--line)}
 .row{display:grid;grid-template-columns:6px minmax(0,1fr);gap:10px;width:100%;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .row i{border-radius:3px}
 .row small{display:block;color:var(--mute);font-size:14px}
@@ -158,7 +158,7 @@ dialog form{position:sticky;bottom:0;display:flex;justify-content:flex-end;paddi
   #cal{height:auto;overflow:visible}
   #cal:has(.guide){overflow:auto;overscroll-behavior:contain;height:max(320px,calc(100dvh - var(--top2, 220px) - 84px - env(safe-area-inset-bottom)))}
   .list{padding:0 12px 24px}
-  .list h3{top:77px;z-index:5}
+  .list h3{top:77px;z-index:5;scroll-margin-top:77px}
   .row{padding:10px 0}
   #map{height:calc(100dvh - var(--top, 150px) - 84px - env(safe-area-inset-bottom))}
   .mapbar{padding:8px 12px;gap:8px}
@@ -268,7 +268,10 @@ function render() {
   if (!model) return;
   const q = $('q').value.trim().toLowerCase();
   const days = [...new Set(model.events.map(e => dayOf(e.s)))].sort();
-  if (!days.includes(st.day)) st.day = days.includes(dayOf(nowNY())) ? dayOf(nowNY()) : days[0];
+  const today = dayOf(nowNY());
+  if (!dayChosen && days.includes(today)) st.day = today;  // during MAGFest, open on today
+  dayChosen = true;
+  if (!days.includes(st.day)) st.day = days[0];
   const shown = model.events.filter(e => visible(e, q));
   const per = {}; shown.forEach(e => per[dayOf(e.s)] = (per[dayOf(e.s)] || 0) + 1);
   $('days').innerHTML = days.map(d => `<button data-day="${d}" aria-pressed="${d === st.day}"><span>${dayName(d)}</span> <small>${per[d] || 0}</small></button>`).join('');
@@ -312,10 +315,13 @@ function grid(evs) {
   const scroll = [$('cal').scrollLeft, $('cal').scrollTop];
   $('cal').innerHTML = `<div class="grid" style="--h:${(t1 - t0) * PX}px;--hr:${60 * PX}px">${line}<div class="gut"><div class="hd"></div><div class="body" style="background:none">${hours.join('')}</div></div>${cols.join('')}</div>`;
   [$('cal').scrollLeft, $('cal').scrollTop] = scroll;
+  if (jumpToNow && line) $('cal').scrollTop = (now - t0) * PX - 80;
+  jumpToNow = false;
 }
 
 // Phones: a TV-guide timeline. One row per room (name pinned left), time across (hour ruler pinned on top),
 // opening at the current time. Scroll down through rooms, swipe sideways through time.
+let dayChosen = false, jumpToNow = true;  // jump to the current time on first show, and when a view or day is picked
 const GPX = 2, LANE = 50;   // px per minute, height of one event lane
 let guideDay;
 function guide(evs) {
@@ -342,15 +348,23 @@ function guide(evs) {
   if (keep) [cal.scrollLeft, cal.scrollTop] = pos;
   else { cal.scrollTop = 0; cal.scrollLeft = now > t0 && now < t1 ? (now - t0 - 30) * GPX : 0 }  // open at "now" during the con
   guideDay = st.day;
+  jumpToNow = false;
 }
 
 function list(evs) {
   let last, html = '';
   for (const e of evs) {
-    if (e.s !== last) html += `<h3>${clock(last = e.s)}</h3>`;
+    if (e.s !== last) html += `<h3 data-t="${e.s}">${clock(last = e.s)}</h3>`;
     html += `<button class="row" data-ev="${e.id}"><i style="background:${color(e)}"></i><span><b>${esc(e.name)}</b><small>${clock(e.s)}–${clock(e.e)} · ${esc(e.room)}</small></span></button>`;
   }
   $('cal').innerHTML = `<div class="list">${html}</div>`;
+  // On today's con day, jump to the latest start time at or before now (what's on now), else the next one.
+  if (jumpToNow && st.day === dayOf(nowNY())) {
+    const now = nowNY(), hs = [...$('cal').querySelectorAll('h3[data-t]')];
+    const h = hs.filter(x => +x.dataset.t <= now).pop() || hs[0];
+    if (h) requestAnimationFrame(() => h.scrollIntoView({ block: 'start' }));
+  }
+  jumpToNow = false;
 }
 
 // Descriptions are HTML from Guidebook: keep text and basic formatting, drop anything active.
@@ -642,6 +656,7 @@ $('days').onclick = ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   st.day = b.dataset.day;
+  jumpToNow = true;
   $('cal').scrollTo(0, 0);
   render();
   b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -650,8 +665,9 @@ $('views').onclick = ev => {
   const b = ev.target.closest('[data-view]');
   if (!b || st.view === b.dataset.view) return;
   st.view = b.dataset.view;
-  render();
+  jumpToNow = true;
   if (innerWidth <= 800) scrollTo(0, 0);
+  render();
 };
 // phones: the map fills the space under the header (tracked here) and above the tab bar
 { const top = () => document.querySelector('header').offsetHeight + document.querySelector('.bar').offsetHeight;
