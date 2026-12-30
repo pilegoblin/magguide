@@ -72,6 +72,21 @@ label em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
 .row i{border-radius:3px}
 .row small{display:block;color:var(--mute);font-size:14px}
 .empty{padding:40px 16px;color:var(--mute)}
+.guide{--room:118px;position:relative;width:calc(var(--room) + var(--w));min-width:100%}
+.ghead{position:sticky;top:0;z-index:4;display:flex;height:34px;background:var(--panel);border-bottom:1px solid var(--line)}
+.gcorner{position:sticky;left:0;z-index:5;flex:none;width:var(--room);padding:8px 10px;background:var(--panel);border-right:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute)}
+.gruler{position:relative;flex:none;width:var(--w)}
+.gruler span{position:absolute;top:8px;padding-left:6px;font-size:13px;font-weight:700;color:var(--mute);border-left:1px solid var(--line);height:26px}
+.gbody{position:relative}
+.grow{display:flex;border-bottom:1px solid var(--line)}
+.groom{position:sticky;left:0;z-index:3;flex:none;width:var(--room);padding:6px 10px;background:var(--bg);border-right:1px solid var(--line);font-size:13px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;box-shadow:2px 0 6px #0001}
+.groom b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.groom small{color:var(--mute);font-size:11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gtrack{position:relative;flex:none;width:var(--w);background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px var(--hr))}
+.gev{position:absolute;height:44px;padding:4px 7px;border:0;border-radius:8px;color:#fff;text-align:left;font-size:13px;line-height:1.2;overflow:hidden;box-shadow:inset 0 0 0 1px #0003}
+.gev b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gev small{display:block;opacity:.9;font-size:11px;white-space:nowrap}
+.gnow{position:absolute;top:0;bottom:0;margin-left:var(--room);width:2px;background:var(--pink);z-index:2;pointer-events:none}
 dialog{max-width:640px;width:calc(100% - 32px);max-height:88vh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0008}
 #dlgBody{padding:20px}
@@ -140,13 +155,17 @@ dialog form{position:sticky;bottom:0;display:flex;justify-content:flex-end;paddi
   #filters{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:4px 12px}
   #filters summary{display:inline-flex;gap:8px;margin:4px 0;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
   #filters[open] summary{margin-bottom:10px}
-  #cal{height:auto;overflow:visible}#cal:has(.grid){overflow:auto;max-height:calc(100dvh - 190px)}
+  #cal{height:auto;overflow:visible}
+  #cal:has(.guide){overflow:auto;overscroll-behavior:contain;height:max(320px,calc(100dvh - var(--top2, 220px) - 84px - env(safe-area-inset-bottom)))}
   .list{padding:0 12px 24px}
   .list h3{top:77px;z-index:5}
   .row{padding:10px 0}
   #map{height:calc(100dvh - var(--top, 150px) - 84px - env(safe-area-inset-bottom))}
   .mapbar{padding:8px 12px;gap:8px}
   body.mapmode header input,body.mapmode #status{display:none}  /* search isn't used on the map: give its room to the map */
+  body.gridmode #status{display:none}
+  body.gridmode #filters summary{min-height:36px;font-size:15px}
+  body.gridmode header{padding-bottom:10px}
   #key summary{min-height:36px}
   dialog{width:100%;max-width:none;max-height:90dvh;margin:auto 0 0;border-radius:16px 16px 0 0}
   dialog h2{font-size:21px}
@@ -257,6 +276,7 @@ function render() {
   $('views').querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === view));
   document.querySelector('.main').classList.toggle('mapview', isMap);
   document.body.classList.toggle('mapmode', isMap);
+  document.body.classList.toggle('gridmode', view === 'grid');
   $('map').hidden = !isMap;
   $('days').hidden = isMap;
   const off = model.cats.filter(c => st.off[c.id]).length;
@@ -265,7 +285,7 @@ function render() {
   if (isMap) return drawMap();
   const evs = shown.filter(e => dayOf(e.s) === st.day);
   if (!evs.length) return $('cal').innerHTML = '<p class="empty">No events match these filters on this day.</p>';
-  (st.view === 'list' ? list : grid)(evs);
+  (st.view === 'list' ? list : phone() ? guide : grid)(evs);
   store('mag27', st);
 }
 
@@ -292,6 +312,36 @@ function grid(evs) {
   const scroll = [$('cal').scrollLeft, $('cal').scrollTop];
   $('cal').innerHTML = `<div class="grid" style="--h:${(t1 - t0) * PX}px;--hr:${60 * PX}px">${line}<div class="gut"><div class="hd"></div><div class="body" style="background:none">${hours.join('')}</div></div>${cols.join('')}</div>`;
   [$('cal').scrollLeft, $('cal').scrollTop] = scroll;
+}
+
+// Phones: a TV-guide timeline. One row per room (name pinned left), time across (hour ruler pinned on top),
+// opening at the current time. Scroll down through rooms, swipe sideways through time.
+const GPX = 2, LANE = 50;   // px per minute, height of one event lane
+let guideDay;
+function guide(evs) {
+  const t0 = Math.floor(Math.min(...evs.map(e => e.s)) / 60) * 60, t1 = Math.ceil(Math.max(...evs.map(e => e.e)) / 60) * 60;
+  const rooms = {};
+  evs.forEach(e => (rooms[e.room] ??= []).push(e));
+  const rows = Object.keys(rooms).sort().map(room => {
+    const ends = [];   // end time of each lane; overlapping events in one room stack
+    const items = rooms[room].map(e => {
+      let lane = ends.findIndex(t => t <= e.s);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = e.e;
+      return `<button class="gev" data-ev="${e.id}" style="left:${(e.s - t0) * GPX}px;top:${lane * LANE + 4}px;width:${Math.max((e.e - e.s) * GPX - 4, 44)}px;background:${color(e)}"><b>${esc(e.name)}</b><small>${clock(e.s)}–${clock(e.e)}</small></button>`;
+    });
+    const [, name, where] = room.match(/^(.*?)\s*(?:\((.*)\))?$/);
+    return `<div class="grow"><div class="groom"><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</div><div class="gtrack" style="height:${ends.length * LANE + 6}px">${items.join('')}</div></div>`;
+  });
+  const hours = [];
+  for (let t = t0; t < t1; t += 60) hours.push(`<span style="left:${(t - t0) * GPX}px">${clock(t)}</span>`);
+  const now = nowNY(), line = now > t0 && now < t1 ? `<div class="gnow" style="left:${(now - t0) * GPX}px"></div>` : '';
+  const cal = $('cal'), keep = guideDay === st.day && cal.querySelector('.guide'), pos = [cal.scrollLeft, cal.scrollTop];
+  cal.innerHTML = `<div class="guide" style="--w:${(t1 - t0) * GPX}px;--hr:${60 * GPX}px"><div class="ghead"><div class="gcorner">Room</div><div class="gruler">${hours.join('')}</div></div>` +
+    `<div class="gbody">${line}${rows.join('')}</div></div>`;
+  if (keep) [cal.scrollLeft, cal.scrollTop] = pos;
+  else { cal.scrollTop = 0; cal.scrollLeft = now > t0 && now < t1 ? (now - t0 - 30) * GPX : 0 }  // open at "now" during the con
+  guideDay = st.day;
 }
 
 function list(evs) {
@@ -604,8 +654,9 @@ $('views').onclick = ev => {
   if (innerWidth <= 800) scrollTo(0, 0);
 };
 // phones: the map fills the space under the header (tracked here) and above the tab bar
-{ const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--top', document.querySelector('header').offsetHeight + document.querySelector('.bar').offsetHeight + 'px'));
-  ro.observe(document.querySelector('header')); ro.observe(document.querySelector('.bar')) }
+{ const top = () => document.querySelector('header').offsetHeight + document.querySelector('.bar').offsetHeight;
+  const ro = new ResizeObserver(() => { const r = document.documentElement.style; r.setProperty('--top', top() + 'px'); r.setProperty('--top2', top() + $('filters').offsetHeight + 'px') });
+  ro.observe(document.querySelector('header')); ro.observe(document.querySelector('.bar')); ro.observe($('filters')) }
 $('groups').onchange = ev => { st.off[ev.target.dataset.id] = !ev.target.checked; render() };
 $('groups').onclick = ev => {
   const all = ev.target.dataset.all;
