@@ -99,6 +99,16 @@ dialog form{display:flex;justify-content:flex-end;padding:0 20px 20px}
 #mapsvg .mk circle{fill:#1d2328;stroke:#fff;stroke-width:.5}
 #mapsvg .mk text{fill:#fff;font:700 2.6px sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #mapsvg .mk{pointer-events:none}
+#mapsvg .go{cursor:pointer;outline:none}
+#mapsvg .go rect{fill:#1d2328;stroke:#fff;stroke-width:.5}
+#mapsvg .go text{fill:#fff;font:700 4.3px "Atkinson Hyperlegible",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#mapsvg .go:hover rect,#mapsvg .go:focus-visible rect{fill:var(--pink)}
+#mapsvg .go .bar{fill:var(--blue);stroke:none}
+#mapsvg .go .bar+text{font-size:6.5px}
+#mapsvg .route{stroke:var(--ink);stroke-width:1.6}
+#mapsvg .stop{fill:var(--ink)}
+#mapsvg .rn{fill:var(--ink);font:700 6px sans-serif;text-anchor:middle}
+#mapsvg .nt{fill:var(--mute);font:italic 5px "Atkinson Hyperlegible",sans-serif}
 @media(max-width:800px){#map{height:80vh}.main{grid-template-columns:1fr}#filters{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}#filters:not([open]){padding-bottom:8px}#cal{height:auto}#cal:has(.grid){max-height:80vh}}
 @media(min-width:801px){#filters summary{display:none}}
 </style>
@@ -275,16 +285,17 @@ function calLinks(e) {
   ].map(([label, href, file]) => `<a href="${esc(href)}" ${file ? `download="${esc(file)}"` : 'target="_blank" rel="noopener"'}>${label}</a>`).join('');
 }
 
-// ---- Venue map: a hand-laid top-down plan arranged from the 2026 MAGFest poster. Names, and the search strings that
-// tie each room to Guidebook locations, are from the 2027 guide.
-// levels: [id, title, x, y, w, h]; rooms: [level, name, hotel room, kind, [location substrings], x, y, w, h];
-// floors: [x, y, w, h] slabs under the rooms; marks: [kind, x, y].
-const MAP = {"levels":[["ball","Ballroom level",0,0,466,278],["nh","National Harbor (upstairs)",500,0,170,116],["lobby","Lobby & mezzanine",500,140,166,98],["expo","Atrium & Expo Halls",0,330,252,242],["river","Riverview Ballroom",290,330,130,94],["else","Elsewhere",290,440,104,80]],"rooms":[["ball","Panels 2","Baltimore 3/4/5","panels",["Panels 2 ("],50,32,58,18],["ball","Panels 3","Baltimore 1/2","panels",["Panels 3 ("],112,34,36,14],["ball","Jam Clinic","Annapolis 2/3/4","music",["Jam Clinic"],154,32,46,16],["ball","Orchestra panels","Woodrow Wilson C","music",["Woodrow Wilson Ballroom C"],50,60,28,18],["ball","Orchestra workshop","Woodrow Wilson D","music",["Woodrow Wilson Ballroom D"],80,60,28,18],["ball","Panels queue","","other",[],112,62,30,12],["ball","Soapbox","Annapolis 1","panels",["Soapbox"],166,54,30,12],["ball","Arena","Woodrow Wilson A","panels",["Arena ("],50,86,80,26],["ball","Panels 1","Cherry Blossom Ballroom","panels",["Panels 1 ("],50,122,86,32],["ball","Gazebo","","other",[],158,130,12,12],["ball","Zombie Tag","Magnolia 3","gaming",["Zombie Tag"],6,146,30,12],["ball","LARP 2","Magnolia 2","gaming",["LARP 2"],6,162,30,12],["ball","LARP 1","Magnolia 1","gaming",["LARP 1"],6,178,30,12],["ball","Panels HQ","","other",[],206,118,36,9],["ball","XP Stage","Maryland Foyer","music",["XP Stage","Xpansion Pack"],262,26,110,10],["ball","Badge pickup (Fri–Sun)","Maryland Desk C","services",["Maryland Ballroom Desk C"],256,40,9,64],["ball","Museum & Retro Arcade","Maryland C","gaming",["Museum"],268,40,32,64],["ball","LAN","Maryland A/B/D","gaming",["LAN (","LAN - "],303,40,69,64],["ball","Panels 4","Chesapeake A/B/C","panels",["Panels 4 ("],306,118,36,14],["ball","VR Zone","Chesapeake D/E/F","gaming",["VRZone"],346,118,36,14],["ball","Panels 6","Chesapeake 7/8/9","panels",["Panels 6 ("],386,118,36,14],["ball","Panels 7","Chesapeake 10/11","panels",["Panels 7 ("],426,118,36,14],["ball","Info Desk","Potomac Coat Check","services",["Info Desk"],306,140,22,12],["ball","Panels 5","Chesapeake 1/2/3","panels",["Panels 5 ("],332,140,42,14],["ball","magFAST","Chesapeake 4/5/6","gaming",["magFAST"],378,140,42,14],["ball","Promo tables & VRChat","Chesapeake pre-function","other",["Promo Tables","VRChat"],258,164,48,10],["ball","Security","Camellia 3/4","services",["Security ("],258,178,34,12],["ball","First Aid","Camellia 1/2","services",["First Aid"],296,178,34,12],["ball","STOPS","Azalea 2","services",["STOPS"],258,194,24,10],["ball","Quiet Room","Azalea 3","services",["Quiet Room"],286,194,44,10],["ball","Chipspace","Potomac Foyer","music",["Chipspace"],340,182,9,62],["ball","Main Concerts","Potomac Ballroom","music",["Potomac Ballroom"],354,170,96,84],["ball","Rock Island merch","Potomac 1/2","shopping",["Rock Island"],354,260,36,12],["nh","Pathfinder & Starfinder Society","National Harbor 12/13","gaming",["National Harbor 12/13"],536,28,56,16],["nh","Pathfinder Freeplay 1","NH 14","gaming",["National Harbor 14"],596,28,32,14],["nh","Pathfinder Freeplay 2","NH 15","gaming",["National Harbor 15"],632,28,32,14],["nh","Simulations","National Harbor 10/11","gaming",["National Harbor 10/11"],508,50,52,18],["nh","MAGPIE Nest","NH 8","panels",["National Harbor 8"],596,48,28,12],["nh","Werewolf & deception games","National Harbor 9","gaming",["National Harbor 9"],628,48,36,14],["nh","D&D & MAGScouts","National Harbor 4/5","gaming",["National Harbor 4/5"],566,68,46,16],["nh","Role-playing games","National Harbor 6/7","gaming",["National Harbor 6/7"],616,68,48,16],["nh","CCG","National Harbor 2/3","gaming",["National Harbor 2/3"],540,90,60,20],["lobby","Hotel check-in","","other",[],530,170,62,28],["lobby","Belvedere Lobby Bar","","music",["Belvedere"],530,204,62,12],["lobby","Spa","","other",[],618,170,32,12],["lobby","Spa","","other",[],618,186,42,14],["lobby","Bell services","","other",[],504,220,22,9],["lobby","Pose lounge","","other",[],530,222,24,9],["expo","Consoles","Expo Hall A","gaming",["(Expo Hall A)"],96,360,150,28],["expo","Marketplace","Expo Hall B","shopping",["Marketplace"],96,391,150,28],["expo","Charity","Hall C front","shopping",["Charity"],96,422,22,28],["expo","Indie Games","Expo Hall C","gaming",["Indie Games (","Indie Hall"],121,422,125,28],["expo","Arcade","Expo Hall D","gaming",["(Expo Hall D)"],96,453,150,28],["expo","Registration","Expo Hall E · also studio photoshoots","services",["Registration (Expo Hall E)","Studio Photoshoots"],96,484,118,24],["expo","MAGFest Merch","Expo Hall E","shopping",["MAGFest Merch"],217,484,29,24],["expo","Accessibility","Expo Hall E reg desk","services",["Accessibility"],96,511,34,10],["expo","Lockers","Outside Expo Hall E","services",["Lockers"],68,360,9,46],["expo","Cosplay HQ","Repair & prop check","services",["Cosplay HQ"],44,462,40,12],["expo","Harbor Social","","other",[],4,446,36,30],["expo","Potomac District Cafe","","other",[],48,482,36,24],["expo","Cosplay fountain","Atrium","services",["Fountain"],18,490,20,20],["expo","Key Provisions","","other",[],4,522,28,9],["expo","Makerspace Classroom 2","Eastern Shore 3","panels",["Eastern Shore 3"],4,536,30,14],["expo","Makerspace social & Paint and Take","Eastern Shore 2","panels",["Eastern Shore 2"],38,536,46,14],["expo","Makerspace Classroom 1","Eastern Shore 1","panels",["Eastern Shore 1"],38,554,46,12],["river","Tabletop: MITS Indie Showcase","Riverview 4/5","gaming",["RiverView Ballroom 4/5"],352,360,60,16],["river","Tabletop tournaments","Riverview 2/3","gaming",["RiverView Ballroom 2/3"],324,380,62,16],["river","Tabletop panels","Riverview 1","panels",["RiverView Ballroom 1)"],296,402,36,14],["river","Tabletop freeplay","Riverview A/B","gaming",["Riverview Ballroom A,B"],338,400,76,18],["else","Poe's Nightclub","Lookout, 18th floor · hotel elevators","music",["Poe's Nightclub"],290,462,104,26],["else","Shuttle bus loop","Outside the hotel · all routes","services",["Bus Loop"],290,494,104,26]],"floors":[[44,26,164,134],[0,138,56,58],[200,108,110,50],[250,22,128,88],[300,110,166,50],[240,158,100,52],[332,162,124,116],[500,22,170,94],[500,162,166,76],[90,354,162,172],[62,354,30,172],[0,440,94,132],[290,352,130,72]],"marks":[["ag",60,54],["ev",152,82],["wc",161,82],["wc",142,118],["ev",44,192],["es",196,146],["ag",252,114],["ev",261,114],["es",270,114],["es",300,152],["wc",340,166],["ev",246,172],["wc",246,181],["es",336,210],["wc",508,80],["ev",517,80],["es",526,80],["es",610,96],["wc",619,96],["fam",600,170],["es",608,206],["ag",617,206],["es",600,188],["ev",514,210],["es",660,214],["es",658,170],["ev",85,412],["ag",85,422],["wc",85,432],["ev",85,448],["wc",85,478],["es",72,512],["wc",140,517],["wc",170,517],["es",46,452],["wc",8,484],["ev",8,510],["es",30,516],["ag",304,366]]};
+// ---- Venue map, laid out from Gaylord National's own floor plans (see tools/map_layout.py, which writes MAP).
+// levels: [id, title, x, y, w, h, short name]; rooms: [level, name, hotel room, kind, [location substrings], x, y, w, h];
+// floors: [x, y, w, h] slabs under the rooms; marks: [kind, x, y, [levels it goes to]]; notes: [text, x, y];
+// stack: where the "how the floors connect" diagram goes, and the routes it draws.
+const MAP = {"levels":[["nh","National Harbor rooms (top floor)",230,0,205,250,"National Harbor"],["ball","Ballroom level",0,270,730,524,"Ballroom level"],["lobby","Lobby level",0,820,220,146,"Lobby"],["atrium","Lower Atrium & Exhibition Hall",254,820,651,388,"Lower Atrium"]],"rooms":[["nh","PF Freeplay 2","NH 15","gaming",["National Harbor 15"],263,39,15,21],["nh","PF Freeplay 1","NH 14","gaming",["National Harbor 14"],278,39,27,21],["nh","MAGPIE Nest","NH 8","panels",["National Harbor 8"],323,39,27,21],["nh","Role-playing games","NH 6/7","gaming",["National Harbor 6/7"],350,39,78,21],["nh","Pathfinder & Starfinder Society","NH 12/13","gaming",["National Harbor 12/13"],263,80,72,45],["nh","D&D & MAGScouts","NH 4/5","gaming",["National Harbor 4/5"],358,80,70,45],["nh","Simulations","NH 10/11","gaming",["National Harbor 10/11"],263,132,72,62],["nh","CCG","NH 2/3","gaming",["National Harbor 2/3"],358,132,70,62],["nh","Werewolf","NH 9","gaming",["National Harbor 9"],263,204,30,18],["nh","NH 1","","idle",[],398,204,30,18],["ball","XP Stage","Maryland Foyer","music",["XP Stage","Xpansion Pack"],22,332,36,150],["ball","Maryland 1–6","","idle",[],65,314,25,183],["ball","LAN","Maryland B/D","gaming",["LAN (","LAN - "],90,314,112,91],["ball","LAN","Maryland A","gaming",["LAN (","LAN - "],90,405,56,92],["ball","Museum & Retro Arcade","Maryland C","gaming",["Museum"],146,405,56,92],["ball","Chesapeake J–L","","idle",[],233,307,77,40],["ball","Chesapeake G–I","","idle",[],233,352,77,40],["ball","VR Zone","Chesapeake D/E/F","gaming",["VRZone"],233,397,77,40],["ball","Panels 4","Chesapeake A/B/C","panels",["Panels 4 ("],233,442,77,40],["ball","Ches. 12","","idle",[],330,307,22,40],["ball","Panels 7","Chesapeake 10/11","panels",["Panels 7 ("],353,307,47,40],["ball","Panels 6","Chesapeake 7/8/9","panels",["Panels 6 ("],330,352,70,40],["ball","magFAST","Chesapeake 4/5/6","gaming",["magFAST"],330,397,70,40],["ball","Panels 5","Chesapeake 1/2/3","panels",["Panels 5 ("],330,442,70,40],["ball","Potomac stage","","idle",[],413,340,30,150],["ball","Main Concerts","Potomac Ballroom A–D","music",["Potomac Ballroom"],445,332,210,158],["ball","Potomac 3–6","","idle",[],657,332,33,105],["ball","Rock Island merch","Potomac 1/2","shopping",["Rock Island"],657,438,33,52],["ball","Badge pickup (Fri–Sun)","Maryland reg desk C","services",["Maryland Ballroom Desk C"],120,504,80,14],["ball","Promo tables & VRChat","Pre-function","other",["Promo Tables","VRChat"],210,504,76,14],["ball","Info Desk","Potomac Coat Check","services",["Info Desk"],352,504,48,14],["ball","Chipspace","Potomac Foyer","music",["Chipspace"],470,504,170,14],["ball","Fort Washington","","idle",[],125,614,45,34],["ball","Jam Clinic","Annapolis 2/3/4","music",["Jam Clinic"],175,618,73,30],["ball","Soapbox","Annapolis 1","panels",["Soapbox"],248,618,25,30],["ball","First Aid","Camellia 1/2","services",["First Aid"],462,610,22,28],["ball","Security","Camellia 3/4","services",["Security ("],485,610,22,28],["ball","Quiet Room","Azalea 3","services",["Quiet Room"],515,616,22,27],["ball","STOPS","Azalea 2","services",["STOPS"],537,616,20,27],["ball","Azalea 1","","idle",[],557,616,20,27],["ball","Presidential","","idle",[],588,620,40,18],["ball","Panels 3","Baltimore 1/2","panels",["Panels 3 ("],150,673,48,28],["ball","Panels 2","Baltimore 3/4/5","panels",["Panels 2 ("],150,701,48,43],["ball","Woodrow Wilson B","","idle",[],203,671,47,19],["ball","Orchestra panels","Woodrow Wilson C","music",["Woodrow Wilson Ballroom C"],203,690,47,18],["ball","Orchestra workshop","Woodrow Wilson D","music",["Woodrow Wilson Ballroom D"],203,708,47,19],["ball","Arena","Woodrow Wilson A","panels",["Arena ("],250,671,56,56],["ball","Panels 1","Cherry Blossom Ballroom","panels",["Panels 1 ("],310,678,73,60],["ball","Zombie Tag","Magnolia 3","gaming",["Zombie Tag"],378,762,18,24],["ball","LARP 2","Magnolia 2","gaming",["LARP 2"],396,762,18,24],["ball","LARP 1","Magnolia 1","gaming",["LARP 1"],414,762,18,24],["ball","Gazebo","","idle",[],455,712,20,20],["lobby","Hotel check-in","","other",[],20,892,60,40],["lobby","Belvedere Lobby Bar","","music",["Belvedere"],100,897,60,30],["lobby","Relâche Spa","","idle",[],160,850,46,22],["lobby","Bell services","","idle",[],20,946,44,14],["lobby","Main entrance","","idle",[],80,970,60,12],["atrium","Consoles","Expo Hall A","gaming",["(Expo Hall A)"],260,842,88,150],["atrium","Marketplace","Expo Hall B","shopping",["Marketplace"],350,842,88,150],["atrium","Indie Games","Expo Hall C","gaming",["Indie Games (","Indie Hall"],440,842,88,126],["atrium","Charity","Hall C front","shopping",["Charity"],440,970,88,22],["atrium","Arcade","Expo Hall D","gaming",["(Expo Hall D)"],530,842,88,150],["atrium","Registration","Expo Hall E · studio photoshoots","services",["Registration (Expo Hall E)","Studio Photoshoots"],620,842,88,96],["atrium","MAGFest Merch","Expo Hall E","shopping",["MAGFest Merch"],620,940,88,24],["atrium","Accessibility","Hall E reg desk","services",["Accessibility"],620,966,88,26],["atrium","Cosplay HQ","Exhibit Hall coat check","services",["Cosplay HQ"],456,1002,64,12],["atrium","Lockers","Outside Expo Hall E","services",["Lockers"],636,1002,62,12],["atrium","Key Provisions","","idle",[],472,1040,44,14],["atrium","Cosplay fountain","Atrium fountain","services",["Fountain"],550,1074,64,40],["atrium","Makerspace Classroom 1","Eastern Shore 1","panels",["Eastern Shore 1"],465,1174,40,28],["atrium","Makerspace social & Paint and Take","Eastern Shore 2","panels",["Eastern Shore 2"],507,1174,44,28],["atrium","Makerspace Classroom 2","Eastern Shore 3","panels",["Eastern Shore 3"],553,1174,40,28],["atrium","Tabletop: MITS Indie Showcase","RiverView 4/5","gaming",["RiverView Ballroom 4/5"],820,1047,78,26],["atrium","Tabletop tournaments","RiverView 2/3","gaming",["RiverView Ballroom 2/3"],784,1078,78,26],["atrium","Tabletop panels","RiverView 1","panels",["RiverView Ballroom 1)"],782,1110,36,24],["atrium","Tabletop freeplay","RiverView A/B","gaming",["Riverview Ballroom A,B"],822,1110,78,38]],"floors":[[255,32,180,198],[325,222,60,28],[15,302,715,235],[300,524,100,82],[125,602,505,192],[0,842,220,124],[254,836,460,192],[460,1028,250,136],[460,1164,138,44],[710,1086,72,14],[775,1040,130,114]],"marks":[["ev",280,236,["ball","lobby","atrium"]],["es",355,242,["ball"]],["wc",298,223,[]],["wc",385,223,[]],["es",300,490,["nh"]],["ev",250,530,["nh","lobby","atrium"]],["wc",190,530,[]],["wc",425,530,[]],["es",350,542,["lobby","atrium"]],["es",350,582,["lobby","atrium"]],["ev",291,660,["lobby","atrium"]],["es",420,662,["lobby","atrium"]],["es",470,762,["lobby","atrium"]],["wc",138,664,[]],["wc",440,637,[]],["wc",350,762,[]],["es",40,858,["ball"]],["es",200,892,["atrium"]],["es",200,940,["atrium"]],["ev",132,856,["nh","ball","atrium"]],["ev",96,954,["ball","atrium"]],["wc",180,954,[]],["ev",400,1022,["ball","lobby","nh"]],["es",560,1022,["ball","lobby"]],["wc",350,1022,[]],["wc",610,1022,[]],["es",480,1142,["lobby","ball"]],["es",690,1142,["lobby","ball"]],["ev",470,1068,["lobby","ball"]],["wc",680,1068,[]]],"notes":[["↑ Convention center",20,298],["Hotel ballroom wing ↓",300,612],["Pre-function",24,525],["Open to the atrium below →",112,888],["Concourse",270,1008],["Lower Atrium",620,1042],["Eastern Shore",465,1170],["Outdoor walk to RiverView →",712,1082],["RiverView Ballroom (approximate)",775,1036]],"stack":{"x":0,"y":0,"routes":[["National Harbor escalators",["nh","ball"]],["Convention center escalators (by the Info Desk)",["ball","lobby","atrium"]],["Hotel escalators (Cherry Blossom & Camellia)",["ball","lobby","atrium"]],["Elevators",["nh","ball","lobby","atrium"]]]}};
 const KIND = { music: ['#22b5e3', '#10232b', 'Music & stages'], gaming: ['#9a4fd0', '#fff', 'Gaming'], panels: ['#f0bd26', '#1d2328', 'Panels & workshops'],
-  shopping: ['#2fac64', '#fff', 'Shopping'], services: ['#de4057', '#fff', 'Services'], other: ['#8e98a6', '#fff', 'Hotel & venue'] };
-const MARK = { wc: 'WC', ag: 'AG', fam: 'FAM', ev: 'EV', es: '⇅' };
+  shopping: ['#2fac64', '#fff', 'Shopping'], services: ['#de4057', '#fff', 'Services'], other: ['#7f8a99', '#fff', 'Hotel & venue'], idle: ['#c3cad3', '#3b4450', 'Not used by MAGFest'] };
+const GLYPH = { wc: 'WC', ev: 'EV', es: '⇅' };
 const inRoom = (r, name) => r[4].some(s => name.toLowerCase().includes(s.toLowerCase()));
 const roomOf = e => MAP.rooms.findIndex(r => inRoom(r, e.room));
+const lvl = id => MAP.levels.find(l => l[0] === id);
 let vb, full, drawn;
 
 // Fit a name (and hotel room below it) inside a w×h box; tall thin rooms get rotated text.
@@ -310,6 +321,26 @@ function label(name, sub, x, y, w, h, ink) {
   return `<text transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})${rot ? ' rotate(-90)' : ''}" font-size="${fs.toFixed(2)}" fill="${ink}">${t}</text>`;
 }
 
+// A pill for an elevator/escalator: "⇅ Lobby · Lower Atrium". Tapping it offers to jump to those floors.
+function connector([k, x, y, to]) {
+  const text = GLYPH[k] + ' ' + to.map(id => lvl(id)[6]).join(' · '), w = text.length * 2.55 + 6;
+  return `<g class="go" data-to="${to.join(',')}" data-k="${k}" tabindex="0" role="button" aria-label="${k === 'ev' ? 'Elevator' : 'Escalators'} to ${esc(to.map(id => lvl(id)[6]).join(', '))}">` +
+    `<rect x="${(x - w / 2).toFixed(1)}" y="${y - 4.5}" width="${w.toFixed(1)}" height="9" rx="4.5"/><text x="${x}" y="${y}">${esc(text)}</text></g>`;
+}
+
+// Side view: one bar per floor, with the routes between them drawn as numbered lines.
+function stack() {
+  const { x, y, routes } = MAP.stack, order = ['nh', 'ball', 'lobby', 'atrium'], rowY = i => y + 30 + i * 30;
+  let out = `<text class="lt" x="${x}" y="${y + 13}">How the floors connect</text>`;
+  out += order.map((id, i) => `<g class="go" data-go="${id}" tabindex="0" role="button"><rect class="bar" x="${x}" y="${rowY(i) - 9}" width="118" height="18" rx="3"/><text x="${x + 59}" y="${rowY(i)}">${esc(lvl(id)[6])}</text></g>`).join('');
+  routes.forEach(([name, ids], j) => {
+    const lx = x + 132 + j * 20, ys = ids.map(id => rowY(order.indexOf(id)));
+    out += `<line class="route" x1="${lx}" y1="${Math.min(...ys)}" x2="${lx}" y2="${Math.max(...ys)}"/>` + ys.map(v => `<circle class="stop" cx="${lx}" cy="${v}" r="2.6"/>`).join('') +
+      `<text class="rn" x="${lx}" y="${y + 21}">${j + 1}</text><text class="nt" x="${x}" y="${rowY(order.length) - 2 + j * 9}">${j + 1}  ${esc(name)}</text>`;
+  });
+  return out;
+}
+
 function drawMap() {
   if (drawn) return;
   drawn = true;
@@ -317,14 +348,26 @@ function drawMap() {
   full = [-12, -12, Math.max(...MAP.levels.map(l => l[2] + l[4])) + 24, Math.max(...MAP.levels.map(l => l[3] + l[5])) + 24];
   const floor = MAP.floors.map(([x, y, w, h]) => `<rect class="floor" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`).join('');
   const titles = MAP.levels.map(l => `<text class="lt" x="${l[2]}" y="${l[3] + 13}">${esc(l[1])}</text>`).join('');
+  const notes = MAP.notes.map(([t, x, y]) => `<text class="nt" x="${x}" y="${y}">${esc(t)}</text>`).join('');
   const rooms = MAP.rooms.map(([, n, sub, k, , x, y, w, h], i) => `<g class="room" data-r="${i}" tabindex="0" role="button" aria-label="${esc(n + (sub ? ', ' + sub : ''))}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2" fill="${KIND[k][0]}"/>${label(n, sub, x, y, w, h, KIND[k][1])}</g>`).join('');
-  const marks = MAP.marks.map(([k, x, y]) => `<g class="mk"><circle cx="${x}" cy="${y}" r="3.4"/><text x="${x}" y="${y}"${k === 'fam' ? ' font-size="1.9"' : ''}>${MARK[k]}</text></g>`).join('');
-  svg.innerHTML = titles + floor + rooms + marks;
-  $('lvls').innerHTML = MAP.levels.map((l, i) => `<button data-lvl="${i}">${esc(l[1].replace(/ \(.*/, ''))}</button>`).join(' ');
+  const marks = MAP.marks.map(m => m[3].length ? connector(m) : `<g class="mk"><circle cx="${m[1]}" cy="${m[2]}" r="3.4"/><text x="${m[1]}" y="${m[2]}">${GLYPH[m[0]]}</text></g>`).join('');
+  svg.innerHTML = titles + floor + notes + rooms + marks + stack();
+  $('lvls').innerHTML = MAP.levels.map(l => `<button data-lvl="${l[0]}">${esc(l[6])}</button>`).join(' ') + '<button data-lvl="stack">Between floors</button>';
   $('legend').innerHTML = Object.values(KIND).map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') +
-    '<span>WC restroom · AG all-gender · FAM family · EV elevator · ⇅ escalator/stairs</span><span>Layout from the 2026 map, room names from the 2027 Guidebook. National Harbor room numbers are a best guess.</span>';
-  const start = () => { const l = MAP.levels[0]; return innerWidth < 600 ? [l[2] - 6, l[3] - 4, l[4] + 12, l[5] + 8] : full };  // phones open on the Ballroom level
+    '<span>WC restroom · EV elevator · ⇅ escalators: tap one to jump to the floor it goes to</span><span>Laid out from Gaylord National floor plans; MAGFest room uses from the 2027 Guidebook. RiverView Ballroom layout is approximate.</span>';
+  const start = () => innerWidth < 600 ? box('ball') : full;  // phones open on the Ballroom level
   new ResizeObserver(() => vb ? fitBox(vb, true) : fitBox(start())).observe(svg);
+}
+const box = id => {
+  if (id === 'stack') return [MAP.stack.x - 6, MAP.stack.y - 4, 232, 210];
+  const l = lvl(id); return [l[2] - 6, l[3] - 4, l[4] + 12, l[5] + 8];
+};
+
+function connectorInfo(g) {
+  const to = g.dataset.to.split(','), ev = g.dataset.k === 'ev';
+  $('dlgBody').innerHTML = `<h2>${ev ? 'Elevator' : 'Escalators'}</h2><p class="meta">From here you can get to:</p><p class="acts">` +
+    to.map(id => `<a href="#" data-goto="${id}">${esc(lvl(id)[1])}</a>`).join('') + '</p>';
+  if (!$('dlg').open) $('dlg').showModal();
 }
 
 // Show box [x,y,w,h] without distortion. keep=true holds the current centre and width (pane resized).
@@ -384,26 +427,27 @@ function roomInfo(i) {
       moved = 99;
     }
   });
+  const tap = g => g.dataset.r ? roomInfo(+g.dataset.r) : g.dataset.to ? connectorInfo(g) : fitBox(box(g.dataset.go));
   const up = e => {
     pts.delete(e.pointerId);
     if (e.type === 'pointerup' && moved < 8 && !pts.size) {
-      const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-r]');
-      if (g) roomInfo(+g.dataset.r);
+      const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-r],[data-to],[data-go]');
+      if (g) tap(g);
     }
   };
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
   svg.addEventListener('wheel', e => { e.preventDefault(); if (vb) zoom(Math.exp(-e.deltaY / 300), ...toMap(e.clientX, e.clientY)) }, { passive: false });
   svg.addEventListener('keydown', e => {
-    const g = e.target.closest?.('[data-r]');
-    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); roomInfo(+g.dataset.r) }
+    const g = e.target.closest?.('[data-r],[data-to],[data-go]');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(g) }
     else if (e.key === '+' || e.key === '=') zoom(1.4, ...centre());
     else if (e.key === '-') zoom(1 / 1.4, ...centre());
   });
   $('zin').onclick = () => zoom(1.5, ...centre());
   $('zout').onclick = () => zoom(1 / 1.5, ...centre());
   $('zfit').onclick = () => fitBox(full);
-  $('lvls').onclick = e => { const b = e.target.closest('[data-lvl]'); if (b) { const l = MAP.levels[b.dataset.lvl]; fitBox([l[2] - 6, l[3] - 4, l[4] + 12, l[5] + 8]) } };
+  $('lvls').onclick = e => { const b = e.target.closest('[data-lvl]'); if (b) fitBox(box(b.dataset.lvl)) };
 }
 
 function open(id) {
@@ -472,12 +516,13 @@ $('groups').onclick = ev => {
 };
 $('cal').onclick = ev => { const b = ev.target.closest('[data-ev]'); if (b) open(b.dataset.ev) };
 $('dlgBody').onclick = ev => {
-  const b = ev.target.closest('[data-ev],[data-map],[data-q]');
+  const b = ev.target.closest('[data-ev],[data-map],[data-q],[data-goto]');
   if (!b) return;
   if (b.dataset.ev) return open(b.dataset.ev);
   ev.preventDefault();
   $('dlg').close();
-  if (b.dataset.map) { st.view = 'map'; render(); focusRoom(+b.dataset.map) }
+  if (b.dataset.goto) fitBox(box(b.dataset.goto));
+  else if (b.dataset.map) { st.view = 'map'; render(); focusRoom(+b.dataset.map) }
   else { $('q').value = b.dataset.q; st.view = 'list'; st.day = b.dataset.day || st.day; render(); scrollTo(0, 0) }
 };
 if (matchMedia('(max-width:800px)').matches) { $('filters').open = false; st.view ||= 'list' } else $('key').open = true;
