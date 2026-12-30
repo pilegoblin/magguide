@@ -14,14 +14,15 @@ import json, re, urllib.request, pathlib
 SRC = 'https://s3.amazonaws.com/media.guidebook.com/service/guide_bundle_data/SPUoRqaywLZDAjQrtYzgVCJK8IFPs8sj9grAEuLR.json'
 PAGE = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 
-# level id, title, short name, x, y (panel position on the canvas)
+# level id, title, short name, scale, plan x offset, plan y offset (top floor first).
+# Each floor's local drawing is scaled/shifted into one building plan, so a lift or escalator sits at the
+# same plan point on every floor it serves and the map can draw it as a straight vertical line.
 LEVELS = [
- ('nh', 'National Harbor rooms (top floor)', 'National Harbor', 230, 0),
- ('ball', 'Ballroom level', 'Ballroom level', 0, 270),
- ('lobby', 'Lobby level', 'Lobby', 0, 820),
- ('atrium', 'Lower Atrium & Exhibition Hall', 'Lower Atrium', 260, 820),
+ ('nh', 'National Harbor', 'National Harbor', 1, 200, -2),     # sits over the Chesapeake rooms
+ ('ball', 'Ballroom level', 'Ballroom level', 1, 0, 0),
+ ('lobby', 'Lobby', 'Lobby', 1.5, 300, 300),                   # under the hotel ballroom wing
+ ('atrium', 'Lower Atrium & Exhibition Hall', 'Lower Atrium', 1.5, 40, 10),  # exhibition hall under the convention center
 ]
-STACK = (0, 0)  # where the "how the floors connect" diagram goes
 
 # level, MAGFest name, hotel room, kind, [Guidebook location substrings], x, y, w, h   (level-local units)
 # Rooms with no MAGFest use keep their hotel name and kind 'idle' so the building still reads right.
@@ -72,7 +73,7 @@ ROOMS = [
  ('ball','Presidential','','idle',[],588,328,40,18),
  ('ball','Panels 3','Baltimore 1/2','panels',['Panels 3 ('],150,381,48,28),
  ('ball','Panels 2','Baltimore 3/4/5','panels',['Panels 2 ('],150,409,48,43),
- ('ball','Woodrow Wilson B','','idle',[],203,379,47,19),
+ ('ball','WW B','','idle',[],203,379,47,19),
  ('ball','Orchestra panels','Woodrow Wilson C','music',['Woodrow Wilson Ballroom C'],203,398,47,18),
  ('ball','Orchestra workshop','Woodrow Wilson D','music',['Woodrow Wilson Ballroom D'],203,416,47,19),
  ('ball','Arena','Woodrow Wilson A','panels',['Arena ('],250,379,56,56),
@@ -98,7 +99,7 @@ ROOMS = [
  ('atrium','Accessibility','Hall E reg desk','services',['Accessibility'],360,124,88,26),
  ('atrium','Cosplay HQ','Exhibit Hall coat check','services',['Cosplay HQ'],196,160,64,12),
  ('atrium','Lockers','Outside Expo Hall E','services',['Lockers'],376,160,62,12),
- ('atrium','Key Provisions','','idle',[],212,198,44,14),
+ ('atrium','Key Provisions','','idle',[],230,200,44,14),
  ('atrium','Cosplay fountain','Atrium fountain','services',['Fountain'],290,232,64,40),
  ('atrium','Makerspace Classroom 1','Eastern Shore 1','panels',['Eastern Shore 1'],205,332,40,28),
  ('atrium','Makerspace social & Paint and Take','Eastern Shore 2','panels',['Eastern Shore 2'],247,332,44,28),
@@ -115,53 +116,49 @@ FLOORS = [
  ('lobby',0,0,220,124),
  ('atrium',-6,-6,460,192),('atrium',200,186,250,136),('atrium',200,322,138,44),('atrium',450,244,72,14),('atrium',515,198,130,114),
 ]
-# Markers (level-local). wc restroom, ev elevator, es escalators.
-# An elevator/escalator with a list of levels shows where it goes and can be tapped to jump there.
-MARKS = [
- ('ev','nh',50,214,['ball','lobby','atrium']),('es','nh',125,220,['ball']),('wc','nh',68,201,None),('wc','nh',155,201,None),
- ('es','ball',300,198,['nh']),('ev','ball',250,238,['nh','lobby','atrium']),('wc','ball',190,238,None),('wc','ball',425,238,None),
- ('es','ball',350,250,['lobby','atrium']),('es','ball',350,290,['lobby','atrium']),
- ('ev','ball',291,368,['lobby','atrium']),('es','ball',420,370,['lobby','atrium']),('es','ball',470,470,['lobby','atrium']),
- ('wc','ball',138,372,None),('wc','ball',440,345,None),('wc','ball',350,470,None),
- ('es','lobby',40,16,['ball']),('es','lobby',200,50,['atrium']),('es','lobby',200,98,['atrium']),
- ('ev','lobby',132,14,['nh','ball','atrium']),('ev','lobby',96,112,['ball','atrium']),('wc','lobby',180,112,None),
- ('ev','atrium',140,180,['ball','lobby','nh']),('es','atrium',300,180,['ball','lobby']),('wc','atrium',90,180,None),('wc','atrium',350,180,None),
- ('es','atrium',220,300,['lobby','ball']),('es','atrium',430,300,['lobby','ball']),('ev','atrium',210,226,['lobby','ball']),('wc','atrium',420,226,None),
+# Restrooms (level-local)
+RESTROOMS = [
+ ('nh',68,201),('nh',155,201),
+ ('ball',190,238),('ball',425,238),('ball',138,372),('ball',440,345),('ball',350,470),
+ ('lobby',180,112),
+ ('atrium',90,180),('atrium',420,180),('atrium',420,226),
 ]
+# Escalators and elevators: kind, building-plan x, y, floors served. Drawn as one vertical line through those floors.
+LINKS = [
+ ('es', 325, 218, ['nh', 'ball']),             # National Harbor escalators
+ ('ev', 278, 203, ['nh', 'ball']),             # National Harbor elevator
+ ('es', 350, 305, ['ball', 'lobby', 'atrium']),  # convention center escalators by the Info Desk
+ ('ev', 250, 240, ['ball', 'atrium']),         # exhibition hall elevator
+ ('es', 400, 450, ['ball', 'lobby', 'atrium']),  # hotel escalators by Cherry Blossom
+ ('es', 470, 470, ['ball', 'lobby', 'atrium']),  # hotel escalators by Magnolia
+ ('ev', 600, 400, ['ball', 'lobby', 'atrium']),  # hotel elevators
+]
+
 # Labels that aren't rooms (level-local): text, x, y
 NOTES = [
- ('ball','↑ Convention center',20,6),('ball','Hotel ballroom wing ↓',300,320),('ball','Pre-function',24,233),
- ('lobby','Open to the atrium below →',112,46),
+ ('ball','Convention center',20,6),('ball','Hotel wing',140,316),
+ 
  ('atrium','Concourse',10,166),('atrium','Lower Atrium',360,200),('atrium','Eastern Shore',205,328),
  ('atrium','Outdoor walk to RiverView →',452,240),('atrium','RiverView Ballroom (approximate)',515,194),
 ]
-# Getting between floors: rows of the stack diagram (top floor first) and the routes drawn across them.
-ROUTES = [
- ('National Harbor escalators', ['nh', 'ball']),
- ('Convention center escalators (by the Info Desk)', ['ball', 'lobby', 'atrium']),
- ('Hotel escalators (Cherry Blossom & Camellia)', ['ball', 'lobby', 'atrium']),
- ('Elevators', ['nh', 'ball', 'lobby', 'atrium']),
-]
-
-TITLE = 22
-off = {l[0]: (l[3], l[4] + TITLE) for l in LEVELS}
-mx = lambda lv, x, y: [round(x + off[lv][0], 1), round(y + off[lv][1], 1)]
-rooms = [[lv, n, sub, k, q, *mx(lv, x, y), w, h] for lv, n, sub, k, q, x, y, w, h in ROOMS]
-floors = [[*mx(lv, x, y), w, h] for lv, x, y, w, h in FLOORS]
-marks = [[k, *mx(lv, x, y), to or []] for k, lv, x, y, to in MARKS]
-notes = [[t, *mx(lv, x, y)] for lv, t, x, y in NOTES]
-levels = []
-for lv, title, short, x, y in LEVELS:
-    fl = [mx(l, fx, fy) + [fw, fh] for l, fx, fy, fw, fh in FLOORS if l == lv]
-    x0 = min(min(f[0] for f in fl), x); y0 = y
-    levels.append([lv, title, round(x0, 1), y0, round(max(f[0] + f[2] for f in fl) - x0, 1), round(max(f[1] + f[3] for f in fl) - y0, 1), short])
-
+L = {l[0]: l for l in LEVELS}
+plan = lambda lv, x, y: (x * L[lv][3] + L[lv][4], y * L[lv][3] + L[lv][5])
+inside = lambda px, py, r: r[0] <= px <= r[0] + r[2] and r[1] <= py <= r[1] + r[3]
+# every lift/escalator point must be on a floor slab of each floor it serves, and not inside a room
+for k, px, py, lvs in LINKS:
+    for lv in lvs:
+        slabs = [(*plan(lv, x, y), w * L[lv][3], h * L[lv][3]) for l, x, y, w, h in FLOORS if l == lv]
+        rms = [(n, *plan(lv, x, y), w * L[lv][3], h * L[lv][3]) for l, n, _, _, _, x, y, w, h in ROOMS if l == lv]
+        if not any(inside(px, py, r) for r in slabs): print('LINK OFF FLOOR', k, px, py, lv)
+        for n, *r in rms:
+            if inside(px, py, r): print('LINK IN ROOM', k, px, py, lv, n)
+rooms = [list(r) for r in ROOMS]
 for i, a in enumerate(rooms):
     for b in rooms[i+1:]:
         if a[0] == b[0] and a[5] < b[5]+b[7] and b[5] < a[5]+a[7] and a[6] < b[6]+b[8] and b[6] < a[6]+a[8]: print('OVERLAP', a[1], '/', b[1])
 
-data = 'const MAP = ' + json.dumps({'levels': levels, 'rooms': rooms, 'floors': floors, 'marks': marks, 'notes': notes,
-    'stack': {'x': STACK[0], 'y': STACK[1], 'routes': ROUTES}}, ensure_ascii=False, separators=(',', ':')) + ';'
+data = 'const MAP = ' + json.dumps({'levels': LEVELS, 'rooms': ROOMS, 'floors': FLOORS, 'restrooms': RESTROOMS, 'links': LINKS, 'notes': NOTES},
+    ensure_ascii=False, separators=(',', ':')) + ';'
 page = PAGE.read_text()
 page, n = re.subn(r'const MAP = \{.*?\};', lambda m: data, page, count=1, flags=re.S)
 assert n == 1, 'MAP constant not found in index.html'
