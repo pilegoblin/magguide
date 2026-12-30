@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- the schedule grid in miniature: event bars in the map's category colours, past ones dimmed, pink NOW line -->
   <rect width="512" height="512" fill="#0b0d14"/>
-  <rect x="112" y="128" width="288" height="264" rx="20" fill="#1a1e28"/>
-  <rect x="112" y="128" width="288" height="72" rx="20" fill="#1fd3f0"/>
-  <rect x="112" y="172" width="288" height="28" fill="#1fd3f0"/>
-  <rect x="168" y="100" width="28" height="64" rx="8" fill="#eef0f5"/>
-  <rect x="316" y="100" width="28" height="64" rx="8" fill="#eef0f5"/>
-  <g fill="#3b4166">
-    <rect x="152" y="232" width="56" height="40" rx="4"/><rect x="228" y="232" width="56" height="40" rx="4"/><rect x="304" y="232" width="56" height="40" rx="4"/>
-    <rect x="152" y="300" width="56" height="40" rx="4"/><rect x="228" y="300" width="56" height="40" rx="4" fill="#f0569e"/><rect x="304" y="300" width="56" height="40" rx="4"/>
+  <g shape-rendering="crispEdges" transform="translate(0 16)">
+    <rect x="104" y="136" width="128" height="44" fill="#1fd3f0"/><rect x="244" y="136" width="164" height="44" fill="#f4cf22"/>
+    <rect x="104" y="196" width="196" height="44" fill="#c44fe0"/><rect x="312" y="196" width="96" height="44" fill="#27cc5e"/>
+    <rect x="104" y="256" width="72" height="44" fill="#f4cf22"/><rect x="188" y="256" width="220" height="44" fill="#1fd3f0"/>
+    <rect x="104" y="316" width="112" height="44" fill="#27cc5e"/><rect x="228" y="316" width="180" height="44" fill="#c44fe0"/>
+    <rect x="104" y="128" width="168" height="240" fill="#0b0d14" opacity=".55"/>
+    <rect x="248" y="96" width="48" height="24" fill="#f0569e"/>
+    <rect x="264" y="120" width="16" height="264" fill="#f0569e"/>
   </g>
 </svg>
