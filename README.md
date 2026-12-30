@@ -6,7 +6,7 @@ It reads the public Guidebook data for the `mag2027` guide straight from the bro
 
 ## Venue map
 
-The Map tab draws the Gaylord National as stacked 3D floors in the style of MAGFest's poster (National Harbor rooms, Ballroom level, Lobby, Lower Atrium & Exhibition Hall). Room positions come from Gaylord's own floor plans and are labelled with the 2027 Guidebook room uses. Glowing lines show where each escalator and elevator goes; tap one to jump to that floor. Tap a room to see what's coming up there. Every event has a "Show on map" button. The RiverView Ballroom has no public plan, so its layout is approximate.
+The Map tab draws the Gaylord National as stacked 3D floors in the style of MAGFest's poster (National Harbor rooms, Ballroom level, Lobby, Lower Atrium & Exhibition Hall). Room positions come from Gaylord's own floor plans and are labelled with the 2027 Guidebook room uses. Glowing lines show which floors each escalator connects; tap one to jump to that floor. Layouts are compact and grid-aligned rather than to scale. Tap a room to see what's coming up there. Every event has a "Show on map" button. The RiverView Ballroom has no public plan, so its layout is approximate.
 
 The layout lives in `tools/map_layout.py`. Edit its tables, then run `python3 tools/map_layout.py`: it rewrites the map data in `index.html` and warns about overlapping rooms or Guidebook locations that don't match exactly one room.
 
