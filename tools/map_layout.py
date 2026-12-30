@@ -124,10 +124,15 @@ RESTROOMS = [
  ('atrium',100,185),('atrium',430,185),('atrium',390,360),
 ]
 # Escalators: kind, plan x, y, floors served. Drawn as one vertical line through those floors.
+# Placement follows MAGFest's 2026 poster map (super.magfest.org Super_2026_Map_FINAL): no escalator spans more than one floor pair.
 LINKS = [
- ('es', 265, 207, ['nh', 'ball']),               # National Harbor escalators
- ('es', 250, 245, ['ball', 'lobby', 'atrium']),  # convention center escalators, corridor to the hotel wing
- ('es', 275, 330, ['ball', 'lobby', 'atrium']),  # hotel escalators by Cherry Blossom
+ ('es', 230, 207, ['nh', 'ball']),       # pre-function by Promo Tables, south of Panels 4
+ ('es', 280, 207, ['nh', 'ball']),       # pre-function by the Info Desk
+ ('es', 215, 255, ['ball', 'lobby']),    # corridor by Security -> lobby above Hotel check-in
+ ('es', 290, 250, ['ball', 'lobby']),    # by Quiet Room -> Mezzanine
+ ('es', 405, 245, ['lobby', 'atrium']),  # Mezzanine past the Spa -> expo concourse
+ ('es', 300, 270, ['lobby', 'atrium']),  # by Belvedere -> atrium north of the fountain
+ ('es', 280, 300, ['lobby', 'atrium']),  # south of Hotel check-in -> by Key Provisions
 ]
 # Labels that aren't rooms: level, text, x, y
 NOTES = [
